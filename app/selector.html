@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <script src="tema.js"></script>
+    <link rel="stylesheet" href="tema.css">
+    <title>Xbot — Selecciona modo</title>
+    <meta charset="UTF-8">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: sans-serif;
+            background: var(--xbot-bg);
+            color: var(--xbot-texto);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 40px;
+        }
+        h1 { font-size: 36px; font-weight: 300; letter-spacing: 4px; }
+        .subtitle { color: var(--xbot-texto-tenue); font-size: 14px; }
+        .modos {
+            display: flex;
+            gap: 24px;
+        }
+        .modo-btn {
+            width: 200px;
+            height: 160px;
+            border: 2px solid var(--xbot-borde);
+            border-radius: 16px;
+            background: var(--xbot-boton-bg);
+            color: var(--xbot-boton-texto);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .modo-btn:hover { border-color: #1D9E75; transform: translateY(-4px); }
+        .modo-icono { font-size: 40px; }
+        .modo-nombre { font-size: 17px; font-weight: 500; }
+        .modo-desc { font-size: 12px; color: var(--xbot-boton-texto-tenue); text-align: center; padding: 0 12px; }
+
+        #btn-cargar-wifi {
+            background: var(--xbot-boton-bg);
+            color: var(--xbot-boton-texto);
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: not-allowed;
+            transition: background 0.2s;
+        }
+        #btn-cargar-wifi.activo {
+            background: #1D9E75;
+            color: white;
+            cursor: pointer;
+        }
+        #btn-cargar-wifi.activo:hover { background: #17856a; }
+
+        /* ================= RECIENTES ================= */
+        .recientes {
+            width: min(760px, 90vw);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .recientes-titulo {
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: var(--xbot-texto-tenue);
+            text-align: left;
+        }
+        .recientes-lista {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 8px;
+            max-height: 32vh;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+        .reciente-card {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 12px;
+            border: 1px solid var(--xbot-borde);
+            border-radius: 8px;
+            background: var(--xbot-bg-elevada);
+            color: var(--xbot-texto);
+            cursor: pointer;
+            text-align: left;
+            font-family: inherit;
+            transition: border-color 0.15s, transform 0.15s;
+        }
+        .reciente-card:hover {
+            border-color: #1D9E75;
+            transform: translateY(-1px);
+        }
+        .reciente-icono { font-size: 18px; flex-shrink: 0; }
+        .reciente-info { flex: 1; min-width: 0; }
+        .reciente-nombre {
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .reciente-detalle {
+            font-size: 11px;
+            color: var(--xbot-texto-tenue);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .reciente-etiqueta {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 2px 6px;
+            border-radius: 3px;
+            background: rgba(128, 128, 128, 0.18);
+            color: var(--xbot-texto-tenue);
+            flex-shrink: 0;
+        }
+        .reciente-card.no-existe { opacity: 0.55; }
+        .reciente-card.no-existe .reciente-nombre { text-decoration: line-through; }
+    </style>
+</head>
+<body>
+    <div style="position:fixed; top:16px; right:16px;">
+        <div id="zona-conexion"></div>
+    </div>
+
+    <h1>XBOT</h1>
+    <p class="subtitle">¿Cómo quieres programar el robot?</p>
+
+    <div class="modos">
+        <button class="modo-btn" onclick="window.location.href='blockly.html'">
+            <div class="modo-icono">🧩</div>
+            <div class="modo-nombre">Blockly</div>
+            <div class="modo-desc">Programa con bloques, ideal para empezar</div>
+        </button>
+        <button class="modo-btn" onclick="window.location.href='python.html'">
+            <div class="modo-icono">🐍</div>
+            <div class="modo-nombre">MicroPython</div>
+            <div class="modo-desc">Programa escribiendo código directamente</div>
+        </button>
+    </div>
+
+    <button id="btn-cargar-wifi" disabled>📶 Cargar redes WiFi</button>
+
+    <!-- ARCHIVOS RECIENTES Y BORRADORES SIN GUARDAR -->
+    <div id="zona-recientes" class="recientes" style="display:none;">
+        <div class="recientes-titulo">Continuar donde lo dejaste</div>
+        <div id="lista-recientes" class="recientes-lista"></div>
+    </div>
+
+    <script src="dialogos.js"></script>
+    <script src="recientes.js"></script>
+    <script src="conexion.js"></script>
+    <script>
+        initConexionXbot('zona-conexion');
+
+        var btnWifi = document.getElementById('btn-cargar-wifi');
+
+        onConexionCambiada(function (robot) {
+            var conectadoPorUsb = robot && robot.tipo === 'usb';
+            btnWifi.disabled = !conectadoPorUsb;
+            btnWifi.classList.toggle('activo', conectadoPorUsb);
+            btnWifi.title = conectadoPorUsb
+                ? ''
+                : 'Conecta el robot por USB para poder cargar redes WiFi';
+        });
+
+        btnWifi.addEventListener('click', function () {
+            if (btnWifi.disabled) return;
+            abrirModalWifi();
+        });
+
+        // ================= ARCHIVOS RECIENTES Y BORRADORES =================
+        // Muestra en la pantalla de inicio los borradores sin guardar y los últimos
+        // archivos abiertos, para poder continuar con un solo clic.
+
+        function crearTarjetaReciente(opciones) {
+            var tarjeta = document.createElement('button');
+            tarjeta.type = 'button';
+            tarjeta.className = 'reciente-card';
+
+            var icono = document.createElement('span');
+            icono.className = 'reciente-icono';
+            icono.textContent = opciones.icono;
+
+            var info = document.createElement('div');
+            info.className = 'reciente-info';
+
+            var nombre = document.createElement('div');
+            nombre.className = 'reciente-nombre';
+            nombre.textContent = opciones.nombre;
+
+            var detalle = document.createElement('div');
+            detalle.className = 'reciente-detalle';
+            detalle.textContent = opciones.detalle;
+            if (opciones.rutaCompleta) detalle.title = opciones.rutaCompleta;
+
+            info.appendChild(nombre);
+            info.appendChild(detalle);
+
+            var etiqueta = document.createElement('span');
+            etiqueta.className = 'reciente-etiqueta';
+            etiqueta.textContent = opciones.etiqueta;
+
+            tarjeta.appendChild(icono);
+            tarjeta.appendChild(info);
+            tarjeta.appendChild(etiqueta);
+
+            tarjeta.addEventListener('click', function () {
+                if (tarjeta.classList.contains('no-existe')) return;
+                opciones.alElegir();
+            });
+
+            return tarjeta;
+        }
+
+        async function abrirArchivoReciente(ruta, modo) {
+            try {
+                var existe = await archivoExisteXbot(ruta);
+                if (!existe) {
+                    var quitar = await pedirConfirmacion('El archivo ya no está en su sitio:\n' + ruta + '\n\n¿Quieres quitarlo de la lista de recientes?');
+                    if (quitar) {
+                        xbotRecientes.quitar(ruta);
+                        renderizarRecientes();
+                    }
+                    return;
+                }
+            } catch (err) {
+                // Si no se puede comprobar, se intenta abrir igualmente.
+            }
+            xbotTraspaso.enviar(xbotRecientes.paginaDeModo(modo), { ruta: ruta });
+        }
+
+        function renderizarRecientes() {
+            var zona = document.getElementById('zona-recientes');
+            var lista = document.getElementById('lista-recientes');
+            lista.innerHTML = '';
+
+            var tarjetas = 0;
+
+            // 1. Borradores sin guardar (lo más reciente primero).
+            var modos = ['blockly', 'python'];
+            var borradores = [];
+            modos.forEach(function (modo) {
+                var borrador = xbotBorrador.leer(modo);
+                if (borrador && xbotBorrador.esUtil(modo, borrador)) {
+                    borradores.push({ modo: modo, datos: borrador });
+                }
+            });
+            borradores.sort(function (a, b) {
+                return (b.datos.fecha || 0) - (a.datos.fecha || 0);
+            });
+
+            borradores.forEach(function (item) {
+                var modo = item.modo;
+                var borrador = item.datos;
+                var nombreArchivo = borrador.ruta ? nombreDesdeRutaXbot(borrador.ruta) : null;
+                var tarjeta = crearTarjetaReciente({
+                    icono: xbotRecientes.iconoModo(modo),
+                    nombre: nombreArchivo ? ('Borrador de ' + nombreArchivo) : ('Borrador de ' + xbotRecientes.etiquetaModo(modo)),
+                    detalle: 'Sin guardar · ' + xbotRecientes.haceCuanto(borrador.fecha),
+                    rutaCompleta: borrador.ruta || '',
+                    etiqueta: xbotRecientes.etiquetaModo(modo),
+                    alElegir: function () {
+                        window.location.href = xbotRecientes.paginaDeModo(modo);
+                    }
+                });
+                lista.appendChild(tarjeta);
+                tarjetas++;
+            });
+
+            // 2. Archivos recientes (hasta 6 en la pantalla de inicio).
+            var recientes = xbotRecientes.listar().slice(0, 6);
+            recientes.forEach(function (item) {
+                var tarjeta = crearTarjetaReciente({
+                    icono: xbotRecientes.iconoModo(item.modo),
+                    nombre: item.nombre || nombreDesdeRutaXbot(item.ruta),
+                    detalle: carpetaDesdeRutaXbot(item.ruta) + ' · ' + xbotRecientes.haceCuanto(item.fecha),
+                    rutaCompleta: item.ruta,
+                    etiqueta: xbotRecientes.etiquetaModo(item.modo),
+                    alElegir: function () { abrirArchivoReciente(item.ruta, item.modo); }
+                });
+                lista.appendChild(tarjeta);
+                tarjetas++;
+
+                if (typeof archivoExisteXbot === 'function') {
+                    archivoExisteXbot(item.ruta).then(function (existe) {
+                        if (existe) return;
+                        tarjeta.classList.add('no-existe');
+                        tarjeta.querySelector('.reciente-detalle').textContent = 'Archivo no encontrado — ' + item.ruta;
+                    }).catch(function () { /* sin comprobación disponible */ });
+                }
+            });
+
+            zona.style.display = tarjetas > 0 ? 'flex' : 'none';
+        }
+
+        renderizarRecientes();
+
+        function abrirModalWifi() {
+            var fondo = document.createElement('div');
+            fondo.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:6000;display:flex;align-items:center;justify-content:center;';
+
+            var caja = document.createElement('div');
+            caja.style.cssText = 'background:var(--xbot-bg-elevada);color:var(--xbot-texto);border-radius:12px;padding:24px;width:440px;max-width:90vw;box-shadow:0 8px 30px var(--xbot-sombra);font-family:sans-serif;';
+
+            var titulo = document.createElement('h2');
+            titulo.textContent = 'Redes WiFi del robot';
+            titulo.style.cssText = 'margin:0 0 6px 0;font-size:18px;font-weight:500;';
+
+            var nota = document.createElement('p');
+            nota.textContent = 'Ponlas en orden de prioridad: el robot probará primero la red 1, luego la 2, y así sucesivamente. Puedes dejar filas vacías si tienes menos de 5 redes.';
+            nota.style.cssText = 'margin:0 0 16px 0;font-size:13px;color:var(--xbot-texto-tenue);line-height:1.4;';
+
+            var filas = document.createElement('div');
+            filas.style.cssText = 'display:flex;flex-direction:column;gap:10px;margin-bottom:20px;';
+
+            var inputsSsid = [];
+            var inputsPassword = [];
+
+            for (var i = 0; i < 5; i++) {
+                var fila = document.createElement('div');
+                fila.style.cssText = 'display:flex;gap:8px;align-items:center;';
+
+                var numero = document.createElement('span');
+                numero.textContent = (i + 1) + '.';
+                numero.style.cssText = 'width:16px;color:var(--xbot-texto-tenue);font-size:13px;';
+
+                var inputSsid = document.createElement('input');
+                inputSsid.type = 'text';
+                inputSsid.placeholder = 'Nombre de la red (SSID)';
+                inputSsid.style.cssText = 'flex:1;padding:8px 10px;border:1px solid var(--xbot-input-borde);border-radius:6px;font-size:13px;background:var(--xbot-input-bg);color:var(--xbot-texto);';
+
+                var inputPassword = document.createElement('input');
+                inputPassword.type = 'password';
+                inputPassword.placeholder = 'Contraseña';
+                inputPassword.style.cssText = 'flex:1;padding:8px 10px;border:1px solid var(--xbot-input-borde);border-radius:6px;font-size:13px;background:var(--xbot-input-bg);color:var(--xbot-texto);';
+
+                fila.appendChild(numero);
+                fila.appendChild(inputSsid);
+                fila.appendChild(inputPassword);
+                filas.appendChild(fila);
+
+                inputsSsid.push(inputSsid);
+                inputsPassword.push(inputPassword);
+            }
+
+            var botones = document.createElement('div');
+            botones.style.cssText = 'display:flex;justify-content:flex-end;gap:8px;';
+
+            var btnCancelar = document.createElement('button');
+            btnCancelar.textContent = 'Cancelar';
+            btnCancelar.style.cssText = 'background:var(--xbot-boton-bg);color:var(--xbot-boton-texto);border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-size:13px;';
+
+            var btnEnviar = document.createElement('button');
+            btnEnviar.textContent = 'Enviar al robot';
+            btnEnviar.style.cssText = 'background:#1D9E75;color:white;border:none;padding:8px 16px;border-radius:6px;cursor:pointer;font-size:13px;';
+
+            function cerrar() {
+                document.body.removeChild(fondo);
+            }
+
+            btnCancelar.addEventListener('click', cerrar);
+            btnEnviar.addEventListener('click', function () {
+                var redes = [];
+                for (var i = 0; i < 5; i++) {
+                    redes.push({ ssid: inputsSsid[i].value.trim(), password: inputsPassword[i].value });
+                }
+                cerrar();
+                cargarConfigWifi(redes)
+                    .then(function () {
+                        mostrarAviso('Redes WiFi enviadas al robot correctamente');
+                    })
+                    .catch(function (err) {
+                        mostrarAviso('Error al enviar las redes WiFi: ' + err.message);
+                    });
+            });
+
+            botones.appendChild(btnCancelar);
+            botones.appendChild(btnEnviar);
+
+            caja.appendChild(titulo);
+            caja.appendChild(nota);
+            caja.appendChild(filas);
+            caja.appendChild(botones);
+            fondo.appendChild(caja);
+            document.body.appendChild(fondo);
+            inputsSsid[0].focus();
+        }
+    </script>
+</body>
+</html>

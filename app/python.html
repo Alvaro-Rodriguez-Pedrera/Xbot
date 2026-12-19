@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <script src="tema.js"></script>
+    <link rel="stylesheet" href="tema.css">
+    <title>Xbot — editor MicroPython</title>
+    <meta charset="UTF-8">
+
+    <link rel="stylesheet" href="codemirror/codemirror.css">
+    <link rel="stylesheet" href="codemirror/addon/hint/show-hint.css">
+
+    <style>
+        html, body { height: 100%; margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+        .CodeMirror { flex: 1; height: 100%; font-size: 14px; font-family: "Consolas", "Courier New", monospace; line-height: 1.5; }
+
+        /* ================= TEMA OSCURO (VS Code Dark+) ================= */
+        .cm-s-xbotoscuro.CodeMirror { background: #1e1e1e; color: #d4d4d4; }
+        .cm-s-xbotoscuro .CodeMirror-gutters { background: #1e1e1e; border-right: 1px solid #2d2d2d; }
+        .cm-s-xbotoscuro .CodeMirror-linenumber { color: #6e7681; }
+        .cm-s-xbotoscuro .CodeMirror-cursor { border-left: 2px solid #528bff; }
+        .cm-s-xbotoscuro div.CodeMirror-selected { background: #264f78 !important; }
+        .cm-s-xbotoscuro .CodeMirror-line::selection, .cm-s-xbotoscuro .CodeMirror-line > span::selection { background: #264f78; }
+        .cm-s-xbotoscuro .CodeMirror-activeline-background { background: rgba(255, 255, 255, 0.04); }
+        .cm-s-xbotoscuro .cm-keyword { color: #c586c0; font-weight: bold; }
+        .cm-s-xbotoscuro .cm-def { color: #dcdcaa; }
+        .cm-s-xbotoscuro .cm-variable { color: #9cdcfe; }
+        .cm-s-xbotoscuro .cm-variable-2 { color: #4ec9b0; }
+        .cm-s-xbotoscuro .cm-property { color: #9cdcfe; }
+        .cm-s-xbotoscuro .cm-string { color: #ce9178; }
+        .cm-s-xbotoscuro .cm-string-2 { color: #ce9178; }
+        .cm-s-xbotoscuro .cm-number { color: #b5cea8; }
+        .cm-s-xbotoscuro .cm-comment { color: #6a9955; font-style: italic; }
+        .cm-s-xbotoscuro .cm-operator { color: #d4d4d4; }
+        .cm-s-xbotoscuro .cm-builtin { color: #4ec9b0; }
+        .cm-s-xbotoscuro .cm-atom { color: #569cd6; font-weight: bold; }
+        .cm-s-xbotoscuro .cm-meta { color: #569cd6; }
+        .cm-s-xbotoscuro .CodeMirror-matchingbracket { color: #ffd700 !important; font-weight: bold; border-bottom: 2px solid #ffd700; }
+
+        /* ================= TEMA CLARO (VS Code Light+) ================= */
+        .cm-s-xbotclaro.CodeMirror { background: #ffffff; color: #000000; }
+        .cm-s-xbotclaro .CodeMirror-gutters { background: #f8f9fa; border-right: 1px solid #e9ecef; }
+        .cm-s-xbotclaro .CodeMirror-linenumber { color: #8e949e; }
+        .cm-s-xbotclaro .CodeMirror-cursor { border-left: 2px solid #005fb8; }
+        .cm-s-xbotclaro div.CodeMirror-selected { background: #add6ff !important; }
+        .cm-s-xbotclaro .CodeMirror-line::selection, .cm-s-xbotclaro .CodeMirror-line > span::selection { background: #add6ff; }
+        .cm-s-xbotclaro .CodeMirror-activeline-background { background: rgba(0, 0, 0, 0.03); }
+        .cm-s-xbotclaro .cm-keyword { color: #af00db; font-weight: bold; }
+        .cm-s-xbotclaro .cm-def { color: #795e26; }
+        .cm-s-xbotclaro .cm-variable { color: #001080; }
+        .cm-s-xbotclaro .cm-variable-2 { color: #267f99; }
+        .cm-s-xbotclaro .cm-property { color: #001080; }
+        .cm-s-xbotclaro .cm-string { color: #a31515; }
+        .cm-s-xbotclaro .cm-string-2 { color: #a31515; }
+        .cm-s-xbotclaro .cm-number { color: #098658; }
+        .cm-s-xbotclaro .cm-comment { color: #008000; font-style: italic; }
+        .cm-s-xbotclaro .cm-operator { color: #000000; }
+        .cm-s-xbotclaro .cm-builtin { color: #267f99; }
+        .cm-s-xbotclaro .cm-atom { color: #0000ff; font-weight: bold; }
+        .cm-s-xbotclaro .cm-meta { color: #0000ff; }
+        .cm-s-xbotclaro .CodeMirror-matchingbracket { color: #005fb8 !important; font-weight: bold; border-bottom: 2px solid #005fb8; }
+
+        /* ================= POPUP DE AUTOCOMPLETADO MEJORADO ================= */
+        .CodeMirror-hints {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, monospace;
+            font-size: 13px;
+            padding: 4px;
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+            max-height: 260px;
+            min-width: 320px;
+            z-index: 9999;
+        }
+        .CodeMirror-hint {
+            padding: 5px 8px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+        :root[data-tema="oscuro"] .CodeMirror-hints { background: #252526; border: 1px solid #3c3c3c; color: #cccccc; }
+        :root[data-tema="oscuro"] .CodeMirror-hint { color: #cccccc; }
+        :root[data-tema="oscuro"] li.CodeMirror-hint-active { background: #094771; color: #ffffff; }
+
+        :root[data-tema="claro"] .CodeMirror-hints { background: #ffffff; border: 1px solid #d4d4d4; color: #333333; }
+        :root[data-tema="claro"] .CodeMirror-hint { color: #333333; }
+        :root[data-tema="claro"] li.CodeMirror-hint-active { background: #e8f2fe; color: #005fb8; }
+
+        /* Badges de categorías en el autocompletado */
+        .hint-badge {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 3px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            min-width: 44px;
+            text-align: center;
+        }
+        .badge-motor   { background: #1e3a8a; color: #93c5fd; }
+        .badge-sensor  { background: #064e3b; color: #6ee7b7; }
+        .badge-salida  { background: #581c87; color: #d8b4fe; }
+        .badge-puerto  { background: #7c2d12; color: #fdba74; }
+        .badge-async   { background: #134e4a; color: #5eead4; }
+        .badge-lista   { background: #9a3412; color: #fed7aa; }
+        .badge-dict    { background: #115e59; color: #99f6e4; }
+        .badge-clase   { background: #4c1d95; color: #ddd6fe; }
+        .badge-control { background: #854d0e; color: #fef08a; }
+        .badge-python  { background: #374151; color: #d1d5db; }
+        .badge-var     { background: #0f766e; color: #a7f3d0; }
+
+        .hint-label { font-family: "Consolas", monospace; font-weight: 600; flex: 1; }
+        .hint-desc  { font-size: 11px; opacity: 0.7; }
+
+        /* ================= PANEL LATERAL DE REFERENCIA ================= */
+        #panel-referencia {
+            width: 350px;
+            max-width: 45vw;
+            border-left: 1px solid var(--xbot-borde);
+            background: var(--xbot-bg-elevada);
+            color: var(--xbot-texto);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            transition: width 0.2s ease;
+        }
+        #panel-referencia.oculto {
+            width: 0;
+            border-left: none;
+        }
+        .ref-header {
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--xbot-borde);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-weight: 600;
+            font-size: 13px;
+        }
+        .ref-search-wrap {
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--xbot-borde);
+            background: var(--xbot-bg-elevada);
+        }
+        .ref-search {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 6px 10px;
+            border-radius: 5px;
+            border: 1px solid var(--xbot-input-borde);
+            background: var(--xbot-input-bg);
+            color: var(--xbot-texto);
+            font-size: 12px;
+            outline: none;
+        }
+        .ref-search:focus {
+            border-color: var(--xbot-acento);
+        }
+        .ref-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 3px;
+            padding: 6px 8px;
+            background: var(--xbot-codigo-bg);
+            border-bottom: 1px solid var(--xbot-borde);
+        }
+        .ref-tab {
+            padding: 4px 8px;
+            border: 1px solid transparent;
+            border-radius: 4px;
+            background: transparent;
+            color: var(--xbot-texto-tenue);
+            font-size: 11px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .ref-tab:hover {
+            color: var(--xbot-texto);
+            background: rgba(128, 128, 128, 0.12);
+        }
+        .ref-tab.activo {
+            color: var(--xbot-acento);
+            background: var(--xbot-bg);
+            border-color: var(--xbot-acento);
+            font-weight: 600;
+        }
+        .ref-lista {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .ref-card {
+            background: var(--xbot-bg);
+            border: 1px solid var(--xbot-borde);
+            border-radius: 6px;
+            padding: 10px;
+            font-size: 12px;
+        }
+        .ref-card-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+        .ref-card-title {
+            font-family: "Consolas", monospace;
+            font-weight: bold;
+            color: var(--xbot-acento);
+            word-break: break-word;
+        }
+        .ref-card-desc {
+            color: var(--xbot-texto-tenue);
+            margin-bottom: 6px;
+            line-height: 1.35;
+        }
+        .ref-card-code {
+            margin: 6px 0 0 0;
+            padding: 6px 8px;
+            border-radius: 4px;
+            background: var(--xbot-codigo-bg);
+            border: 1px solid var(--xbot-borde);
+            font-family: "Consolas", "Courier New", monospace;
+            font-size: 11px;
+            line-height: 1.4;
+            color: var(--xbot-texto);
+            white-space: pre-wrap;
+            overflow-x: auto;
+        }
+        .ref-insert-btn {
+            background: var(--xbot-boton-bg);
+            color: var(--xbot-boton-texto);
+            border: 1px solid var(--xbot-borde);
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .ref-insert-btn:hover {
+            background: var(--xbot-acento);
+            color: white;
+            border-color: var(--xbot-acento);
+        }
+        .ref-empty {
+            text-align: center;
+            color: var(--xbot-texto-tenue);
+            font-size: 12px;
+            padding: 20px 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="xbot-pagina" style="height:100vh; display:flex; flex-direction:column;">
+
+        <!-- BARRA SUPERIOR -->
+        <div class="xbot-header" style="border-bottom:1px solid; padding:10px 16px; display:flex; align-items:center; justify-content:space-between;">
+            <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-weight:600; font-size:15px;">Xbot — MicroPython</span>
+                <span id="nombre-archivo-python" class="xbot-link-volver" style="font-weight:400; font-size:13px;"></span>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+                <button id="btn-toggle-ref" onclick="toggleReferencia()" style="font-size:13px; background:var(--xbot-boton-bg); color:var(--xbot-boton-texto); border:1px solid var(--xbot-borde); padding:7px 12px; border-radius:6px; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                    📚 <span>Guía de Comandos</span>
+                </button>
+                <a href="selector.html" style="font-size:13px; text-decoration:none; background:var(--xbot-boton-bg); color:var(--xbot-boton-texto); padding:7px 14px; border-radius:6px; display:inline-block;" onclick="return confirmarCambioModo(event)">← Cambiar modo</a>
+                <div id="zona-conexion"></div>
+            </div>
+        </div>
+
+        <!-- ÁREA CENTRAL: EDITOR + PANEL DE REFERENCIA -->
+        <div style="flex:1; display:flex; overflow:hidden;">
+            <div style="flex:1; display:flex; flex-direction:column; min-width:0; overflow:hidden;">
+                <textarea id="editor-python">from robotlib import *
+import uasyncio
+import time
+import urandom
+
+async def setup():
+    print("Xbot listo para funcionar!")
+</textarea>
+            </div>
+
+            <!-- PANEL DE REFERENCIA DESPLEGABLE -->
+            <div id="panel-referencia" class="oculto">
+                <div class="ref-header">
+                    <span>📖 Guía MicroPython</span>
+                    <button onclick="toggleReferencia()" style="background:none; border:none; color:var(--xbot-texto-tenue); cursor:pointer; font-size:16px;">✕</button>
+                </div>
+                <div class="ref-search-wrap">
+                    <input id="ref-buscar" class="ref-search" type="search" placeholder="Buscar comando, listas, dict, class..." oninput="buscarEnReferencia(this.value)">
+                </div>
+                <div class="ref-tabs">
+                    <button class="ref-tab activo" data-cat="todos" onclick="filtrarReferencia('todos', this)">Todos</button>
+                    <button class="ref-tab" data-cat="motor" onclick="filtrarReferencia('motor', this)">Motores</button>
+                    <button class="ref-tab" data-cat="sensor" onclick="filtrarReferencia('sensor', this)">Sensores</button>
+                    <button class="ref-tab" data-cat="salida" onclick="filtrarReferencia('salida', this)">Luces/Sonido</button>
+                    <button class="ref-tab" data-cat="puerto" onclick="filtrarReferencia('puerto', this)">Puertos</button>
+                    <button class="ref-tab" data-cat="async" onclick="filtrarReferencia('async', this)">Async</button>
+                    <button class="ref-tab" data-cat="lista" onclick="filtrarReferencia('lista', this)">Listas</button>
+                    <button class="ref-tab" data-cat="dict" onclick="filtrarReferencia('dict', this)">Diccionarios</button>
+                    <button class="ref-tab" data-cat="clase" onclick="filtrarReferencia('clase', this)">Clases</button>
+                    <button class="ref-tab" data-cat="control" onclick="filtrarReferencia('control', this)">Control</button>
+                    <button class="ref-tab" data-cat="python" onclick="filtrarReferencia('python', this)">Python</button>
+                </div>
+                <div class="ref-lista" id="lista-referencia"></div>
+            </div>
+        </div>
+
+        <!-- PIE DE PÁGINA -->
+        <div class="xbot-footer" style="border-top:1px solid; padding:10px 16px; display:flex; justify-content:space-between; align-items:center;">
+            <div style="display:flex; align-items:center; gap:8px;">
+                <button onclick="guardarProyecto()" title="Ctrl + S" style="background:var(--xbot-boton-bg); color:var(--xbot-boton-texto); border:1px solid var(--xbot-borde); padding:7px 14px; border-radius:6px; font-size:13px; cursor:pointer;">💾 Guardar <small style="opacity:0.7;">(Ctrl+S)</small></button>
+                <button onclick="nuevoProyecto()" title="Ctrl + N" style="background:var(--xbot-boton-bg); color:var(--xbot-boton-texto); border:1px solid var(--xbot-borde); padding:7px 14px; border-radius:6px; font-size:13px; cursor:pointer;">🗋 Nuevo <small style="opacity:0.7;">(Ctrl+N)</small></button>
+                <button onclick="abrirProyecto()" title="Ctrl + O" style="background:var(--xbot-boton-bg); color:var(--xbot-boton-texto); border:1px solid var(--xbot-borde); padding:7px 14px; border-radius:6px; font-size:13px; cursor:pointer;">📂 Abrir <small style="opacity:0.7;">(Ctrl+O)</small></button>
+                <button onclick="abrirRecientes()" title="Archivos abiertos recientemente" style="background:var(--xbot-boton-bg); color:var(--xbot-boton-texto); border:1px solid var(--xbot-borde); padding:7px 14px; border-radius:6px; font-size:13px; cursor:pointer;">🕘 Recientes</button>
+                <span style="font-size:12px; color:var(--xbot-texto-tenue); margin-left:12px;">Pista: <b>Ctrl + Espacio</b> para autocompletar</span>
+            </div>
+            <button onclick="enviar()" title="Ctrl + Enter" style="background:#1D9E75; color:white; border:none; padding:8px 22px; border-radius:6px; font-size:14px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                ▶ <span>Enviar al robot</span> <small style="opacity:0.85; font-size:11px; font-weight:normal;">(Ctrl+Enter)</small>
+            </button>
+        </div>
+    </div>
+
+    <!-- SCRIPTS LOCALES -->
+    <script src="codemirror/codemirror.js"></script>
+    <script src="codemirror/mode/python/python.js"></script>
+    <script src="codemirror/addon/edit/matchbrackets.js"></script>
+    <script src="codemirror/addon/edit/closebrackets.js"></script>
+    <script src="codemirror/addon/hint/show-hint.js"></script>
+    <script src="codemirror/addon/hint/anyword-hint.js"></script>
+    <script src="dialogos.js"></script>
+    <script src="recientes.js"></script>
+    <script src="conexion.js"></script>
+
+    <script>
+        initConexionXbot('zona-conexion');
+
+        // ================= BASE DE DATOS DE FUNCIONES XBOT Y MICROPYTHON =================
+        var XBOT_CATALOGO = [
+            // --- MOTORES ---
+            { nombre: 'Advance', cat: 'motor', badge: 'badge-motor', texto: 'await Advance(velocidad)', snippet: 'await Advance(512)', desc: 'Avanza a la velocidad indicada (0 a 1023).' },
+            { nombre: 'Advance_cm', cat: 'motor', badge: 'badge-motor', texto: 'await Advance_cm(velocidad, cm, sin_inercia)', snippet: 'await Advance_cm(512, 20, True)', desc: 'Avanza una distancia en cm.' },
+            { nombre: 'Turn_left', cat: 'motor', badge: 'badge-motor', texto: 'Turn_left(velocidad)', snippet: 'Turn_left(512)', desc: 'Gira a la izquierda a la velocidad dada.' },
+            { nombre: 'Turn_right', cat: 'motor', badge: 'badge-motor', texto: 'Turn_right(velocidad)', snippet: 'Turn_right(512)', desc: 'Gira a la derecha a la velocidad dada.' },
+            { nombre: 'Turn_with_angle', cat: 'motor', badge: 'badge-motor', texto: 'await Turn_with_angle(velocidad, angulo, sin_inercia)', snippet: 'await Turn_with_angle(512, 90, True)', desc: 'Gira el robot los grados especificados.' },
+            { nombre: 'Set_motors', cat: 'motor', badge: 'badge-motor', texto: 'Set_motors(vel_izq, vel_der)', snippet: 'Set_motors(512, 512)', desc: 'Control independiente de velocidad para cada motor.' },
+            { nombre: 'Stop_motors', cat: 'motor', badge: 'badge-motor', texto: 'Stop_motors(sin_inercia)', snippet: 'Stop_motors(True)', desc: 'Detiene ambos motores.' },
+            { nombre: 'Reset_encoder', cat: 'motor', badge: 'badge-motor', texto: 'Reset_encoder("both"|"left"|"right")', snippet: 'Reset_encoder("both")', desc: 'Reinicia el conteo de los encoders de las ruedas.' },
+            { nombre: 'Left_encoder', cat: 'motor', badge: 'badge-motor', texto: 'Left_encoder()', snippet: 'Left_encoder()', desc: 'Devuelve los pulsos del encoder izquierdo.' },
+            { nombre: 'Right_encoder', cat: 'motor', badge: 'badge-motor', texto: 'Right_encoder()', snippet: 'Right_encoder()', desc: 'Devuelve los pulsos del encoder derecho.' },
+
+            // --- SENSORES ---
+            { nombre: 'Distance', cat: 'sensor', badge: 'badge-sensor', texto: 'Distance()', snippet: 'Distance()', desc: 'Devuelve la distancia medida en cm por ultrasonidos.' },
+            { nombre: 'Button', cat: 'sensor', badge: 'badge-sensor', texto: 'Button()', snippet: 'Button()', desc: 'Devuelve 1 si el botón está pulsado, 0 si está libre.' },
+            { nombre: 'Gyroscope', cat: 'sensor', badge: 'badge-sensor', texto: 'Gyroscope()', snippet: 'Gyroscope()', desc: 'Devuelve la orientación actual en grados.' },
+            { nombre: 'Reset_angle', cat: 'sensor', badge: 'badge-sensor', texto: 'Reset_angle()', snippet: 'Reset_angle()', desc: 'Calibra a 0 el ángulo del giroscopio.' },
+            { nombre: 'Wait_until', cat: 'sensor', badge: 'badge-sensor', texto: 'await Wait_until(sensor, op, valor)', snippet: 'await Wait_until(Distance, "<", 15)', desc: 'Bloquea hasta que el sensor cumpla la condición ("<", ">", "==").' },
+
+            // --- SALIDAS (LUCES / SONIDO) ---
+            { nombre: 'Led', cat: 'salida', badge: 'badge-salida', texto: 'await Led(valor, ms)', snippet: 'await Led(1023, 1000)', desc: 'Enciende el LED integrado al brillo (0-1023) durante ms.' },
+            { nombre: 'Buzzer', cat: 'salida', badge: 'badge-salida', texto: 'await Buzzer(frecuencia, ms)', snippet: 'await Buzzer(440, 500)', desc: 'Emite un tono con la frecuencia en Hz durante ms.' },
+
+            // --- PUERTOS MODULARES ---
+            { nombre: 'P_type', cat: 'puerto', badge: 'badge-puerto', texto: 'P_type(tipo, puerto)', snippet: 'P_type("PWM", "A")', desc: 'Configura el puerto: "ADC", "D_IN", "D_OUT", "PWM" o "Servo".' },
+            { nombre: 'P', cat: 'puerto', badge: 'badge-puerto', texto: 'P(tipo, puerto, valor)', snippet: 'P("PWM", "A", 512)', desc: 'Lee o escribe en el puerto modular (puertos "A" a "E").' },
+            { nombre: 'Map_value', cat: 'puerto', badge: 'badge-puerto', texto: 'Map_value(val, in_min, in_max, out_min, out_max)', snippet: 'Map_value(valor, 0, 1023, 0, 100)', desc: 'Interpola linealmente un valor de un rango a otro.' },
+
+            // --- ASYNC & TIEMPO ---
+            { nombre: 'uasyncio.sleep_ms', cat: 'async', badge: 'badge-async', texto: 'await uasyncio.sleep_ms(ms)', snippet: 'await uasyncio.sleep_ms(500)', desc: 'Pausa asíncrona no bloqueante durante ms.' },
+            { nombre: 'uasyncio.create_task', cat: 'async', badge: 'badge-async', texto: 'uasyncio.create_task(corutina())', snippet: 'uasyncio.create_task(tarea())', desc: 'Inicia una tarea concurrente en segundo plano.' },
+            { nombre: 'uasyncio.run', cat: 'async', badge: 'badge-async', texto: 'uasyncio.run(main())', snippet: 'uasyncio.run(setup())', desc: 'Inicia el bucle de eventos principal.' },
+            { nombre: 'time.ticks_ms', cat: 'async', badge: 'badge-async', texto: 'time.ticks_ms()', snippet: 'time.ticks_ms()', desc: 'Devuelve la marca de tiempo actual en milisegundos.' },
+            { nombre: 'time.ticks_diff', cat: 'async', badge: 'badge-async', texto: 'time.ticks_diff(t1, t0)', snippet: 'time.ticks_diff(time.ticks_ms(), inicio)', desc: 'Diferencia de tiempo en milisegundos entre dos marcas.' },
+            { nombre: 'urandom.randint', cat: 'python', badge: 'badge-python', texto: 'urandom.randint(min, max)', snippet: 'urandom.randint(1, 10)', desc: 'Genera un número entero aleatorio entre min y max.' }
+        ];
+
+        // Ayudas de sintaxis y estructuras de MicroPython
+        var MICROPYTHON_AYUDAS = [
+            // --- LISTAS, TUPLAS Y CONJUNTOS ---
+            { nombre: 'lista crear', cat: 'lista', badge: 'badge-lista', texto: 'mi_lista = [v1, v2, v3]', snippet: 'mi_lista = [10, 20, 30]', desc: 'Crea una lista ordenada y modificable de elementos.' },
+            { nombre: 'lista acceder', cat: 'lista', badge: 'badge-lista', texto: 'mi_lista[indice]', snippet: 'primero = mi_lista[0]\nultimo = mi_lista[-1]', desc: 'Accede al primer elemento [0] o al último [-1].' },
+            { nombre: 'lista slicing', cat: 'lista', badge: 'badge-lista', texto: 'mi_lista[inicio:fin]', snippet: 'sublista = mi_lista[1:3]', desc: 'Extrae una porción de la lista (rebanado).' },
+            { nombre: 'list.append', metodo: '.append', cat: 'lista', badge: 'badge-lista', texto: 'lista.append(valor)', snippet: '.append(valor)', desc: 'Añade un elemento al final de la lista.' },
+            { nombre: 'list.insert', metodo: '.insert', cat: 'lista', badge: 'badge-lista', texto: 'lista.insert(indice, valor)', snippet: '.insert(0, valor)', desc: 'Inserta un elemento en la posición indicada.' },
+            { nombre: 'list.remove', metodo: '.remove', cat: 'lista', badge: 'badge-lista', texto: 'lista.remove(valor)', snippet: '.remove(valor)', desc: 'Elimina la primera aparición del valor en la lista.' },
+            { nombre: 'list.pop', metodo: '.pop', cat: 'lista', badge: 'badge-lista', texto: 'lista.pop(indice)', snippet: '.pop()', desc: 'Quita y devuelve el último elemento (o el del índice).' },
+            { nombre: 'list.sort', metodo: '.sort', cat: 'lista', badge: 'badge-lista', texto: 'lista.sort()', snippet: '.sort()', desc: 'Ordena los elementos de la lista de menor a mayor.' },
+            { nombre: 'len', cat: 'lista', badge: 'badge-lista', texto: 'len(coleccion)', snippet: 'len(mi_lista)', desc: 'Devuelve cuántos elementos tiene una lista, dict o texto.' },
+            { nombre: 'for lista', cat: 'lista', badge: 'badge-lista', texto: 'for item in lista:', snippet: 'for item in mi_lista:\n    print(item)', desc: 'Recorre cada elemento de una lista.' },
+            { nombre: 'enumerate', cat: 'lista', badge: 'badge-lista', texto: 'for i, val in enumerate(lista):', snippet: 'for i, val in enumerate(mi_lista):\n    print(i, val)', desc: 'Recorre la lista obteniendo índice y valor a la vez.' },
+            { nombre: 'list comprehension', cat: 'lista', badge: 'badge-lista', texto: '[expr for x in iterable]', snippet: 'dobles = [x * 2 for x in range(5)]', desc: 'Crea una lista nueva en una sola línea.' },
+            { nombre: 'tupla crear', cat: 'lista', badge: 'badge-lista', texto: 'mi_tupla = (x, y)', snippet: 'posicion = (10, 20)', desc: 'Crea una tupla (como una lista, pero no se puede modificar).' },
+            { nombre: 'set crear', cat: 'lista', badge: 'badge-lista', texto: 'mi_set = {1, 2, 3}', snippet: 'visitados = set()\nvisitados.add(1)', desc: 'Conjunto de valores únicos sin duplicados ni orden.' },
+
+            // --- DICCIONARIOS ---
+            { nombre: 'dict crear', cat: 'dict', badge: 'badge-dict', texto: 'diccionario = {"clave": valor}', snippet: 'config = {\n    "velocidad": 512,\n    "modo": "auto"\n}', desc: 'Crea un diccionario con pares clave: valor.' },
+            { nombre: 'dict leer', cat: 'dict', badge: 'badge-dict', texto: 'diccionario["clave"]', snippet: 'vel = config["velocidad"]', desc: 'Obtiene el valor de una clave (error si no existe).' },
+            { nombre: 'dict.get', metodo: '.get', cat: 'dict', badge: 'badge-dict', texto: 'diccionario.get("clave", defecto)', snippet: '.get("clave", 0)', desc: 'Lee una clave de forma segura devolviendo un valor por defecto si falta.' },
+            { nombre: 'dict modificar', cat: 'dict', badge: 'badge-dict', texto: 'diccionario["clave"] = valor', snippet: 'config["velocidad"] = 700', desc: 'Añade una clave nueva o cambia el valor si ya existe.' },
+            { nombre: 'dict eliminar', cat: 'dict', badge: 'badge-dict', texto: 'del diccionario["clave"]', snippet: 'del config["modo"]', desc: 'Elimina una clave del diccionario (también vale .pop("clave", None)).' },
+            { nombre: 'dict comprobar clave', cat: 'dict', badge: 'badge-dict', texto: '"clave" in diccionario', snippet: 'if "velocidad" in config:\n    print(config["velocidad"])', desc: 'Comprueba si una clave existe dentro del diccionario.' },
+            { nombre: 'dict.keys', metodo: '.keys', cat: 'dict', badge: 'badge-dict', texto: 'diccionario.keys()', snippet: '.keys()', desc: 'Devuelve todas las claves del diccionario.' },
+            { nombre: 'dict.values', metodo: '.values', cat: 'dict', badge: 'badge-dict', texto: 'diccionario.values()', snippet: '.values()', desc: 'Devuelve todos los valores del diccionario.' },
+            { nombre: 'dict.items', metodo: '.items', cat: 'dict', badge: 'badge-dict', texto: 'for k, v in diccionario.items():', snippet: 'for clave, valor in config.items():\n    print(clave, valor)', desc: 'Recorre todas las parejas clave y valor del diccionario.' },
+            { nombre: 'dict.update', metodo: '.update', cat: 'dict', badge: 'badge-dict', texto: 'diccionario.update({...})', snippet: '.update({"velocidad": 600})', desc: 'Actualiza el diccionario añadiendo o sobreescribiendo claves.' },
+
+            // --- CLASES Y OBJETOS ---
+            { nombre: 'class definir', cat: 'clase', badge: 'badge-clase', texto: 'class NombreClase:', snippet: 'class ControlRobot:\n    def __init__(self, velocidad=512):\n        self.velocidad = velocidad\n\n    def acelerar(self, extra):\n        self.velocidad += extra', desc: 'Define una clase con constructor (__init__), atributos (self) y métodos.' },
+            { nombre: 'class metodo async', cat: 'clase', badge: 'badge-clase', texto: 'async def metodo(self):', snippet: 'async def patrullar(self):\n    await Advance_cm(self.velocidad, 20, True)', desc: 'Método asíncrono dentro de una clase usando self.' },
+            { nombre: 'class instanciar', cat: 'clase', badge: 'badge-clase', texto: 'obj = NombreClase(args)', snippet: 'mi_robot = ControlRobot(512)\nmi_robot.acelerar(100)', desc: 'Crea un objeto a partir de una clase y llama a su método.' },
+            { nombre: 'class herencia', cat: 'clase', badge: 'badge-clase', texto: 'class Hija(Padre):', snippet: 'class RobotRapido(ControlRobot):\n    def __init__(self):\n        super().__init__(900)', desc: 'Crea una subclase que hereda atributos y métodos de otra clase.' },
+            { nombre: 'self', cat: 'clase', badge: 'badge-clase', texto: 'self.atributo', snippet: 'self.', desc: 'Referencia al objeto actual dentro de los métodos de una clase.' },
+
+            // --- CONTROL Y BUCLES ---
+            { nombre: 'if elif else', cat: 'control', badge: 'badge-control', texto: 'if cond: ... elif ... else:', snippet: 'if Distance() < 15:\n    Stop_motors(True)\nelif Distance() < 30:\n    await Advance(300)\nelse:\n    await Advance(600)', desc: 'Toma decisiones según condiciones.' },
+            { nombre: 'for in range', cat: 'control', badge: 'badge-control', texto: 'for i in range(n):', snippet: 'for i in range(5):\n    ', desc: 'Repite un bloque un número fijo de veces (0 a n-1).' },
+            { nombre: 'while True', cat: 'control', badge: 'badge-control', texto: 'while True:', snippet: 'while True:\n    await uasyncio.sleep_ms(10)\n', desc: 'Bucle infinito asíncrono (la pausa evita bloquear otras tareas).' },
+            { nombre: 'while condicion', cat: 'control', badge: 'badge-control', texto: 'while condicion:', snippet: 'while Distance() > 20:\n    await Advance(400)\n    await uasyncio.sleep_ms(20)', desc: 'Repite mientras se cumpla la condición.' },
+            { nombre: 'break continue', cat: 'control', badge: 'badge-control', texto: 'break / continue', snippet: 'if Button() == 1:\n    break', desc: 'break sale del bucle; continue salta a la siguiente vuelta.' },
+            { nombre: 'try except', cat: 'control', badge: 'badge-control', texto: 'try: ... except Exception as e:', snippet: 'try:\n    valor = int(dato)\nexcept Exception as e:\n    print("Error:", e)', desc: 'Captura errores para que el programa no se detenga.' },
+            { nombre: 'operador ternario', cat: 'control', badge: 'badge-control', texto: 'a if condicion else b', snippet: 'estado = "cerca" if Distance() < 15 else "lejos"', desc: 'Elige entre dos valores en una sola línea.' },
+
+            // --- FUNCIONES, TEXTOS Y UTILIDADES PYTHON ---
+            { nombre: 'def funcion', cat: 'python', badge: 'badge-python', texto: 'def nombre(param):', snippet: 'def calcular(a, b=0):\n    return a + b', desc: 'Define una función normal reutilizable que devuelve un valor.' },
+            { nombre: 'async def', cat: 'python', badge: 'badge-python', texto: 'async def nombre():', snippet: 'async def mi_tarea():\n    await uasyncio.sleep_ms(100)\n', desc: 'Define una función asíncrona (corutina) para usar con await.' },
+            { nombre: 'lambda', cat: 'python', badge: 'badge-python', texto: 'lambda x: expresion', snippet: 'doble = lambda x: x * 2', desc: 'Función corta anónima en una sola línea.' },
+            { nombre: 'f-string', cat: 'python', badge: 'badge-python', texto: 'f"Texto {variable}"', snippet: 'print(f"Distancia: {Distance()} cm")', desc: 'Inserta variables o expresiones directamente dentro de un texto.' },
+            { nombre: 'str.split', metodo: '.split', cat: 'python', badge: 'badge-python', texto: 'texto.split(",")', snippet: '.split(",")', desc: 'Divide un texto en una lista usando el separador indicado.' },
+            { nombre: 'str.strip', metodo: '.strip', cat: 'python', badge: 'badge-python', texto: 'texto.strip()', snippet: '.strip()', desc: 'Elimina espacios y saltos de línea al inicio y final del texto.' },
+            { nombre: 'str.join', metodo: '.join', cat: 'python', badge: 'badge-python', texto: '",".join(lista)', snippet: '",".join(mi_lista)', desc: 'Une una lista de textos en uno solo usando un separador.' },
+            { nombre: 'str.replace', metodo: '.replace', cat: 'python', badge: 'badge-python', texto: 'texto.replace(viejo, nuevo)', snippet: '.replace("a", "b")', desc: 'Reemplaza partes de un texto por otras.' },
+            { nombre: 'conversion tipos', cat: 'python', badge: 'badge-python', texto: 'int() / float() / str() / bool()', snippet: 'numero = int("42")', desc: 'Convierte valores entre entero, decimal, texto y booleano.' },
+            { nombre: 'min max sum abs', cat: 'python', badge: 'badge-python', texto: 'min() / max() / sum() / abs()', snippet: 'promedio = sum(valores) / len(valores)', desc: 'Funciones matemáticas integradas para listas y números.' },
+            { nombre: 'isinstance', cat: 'python', badge: 'badge-python', texto: 'isinstance(obj, tipo)', snippet: 'isinstance(valor, list)', desc: 'Comprueba si una variable es de un tipo o clase concreta.' },
+            { nombre: 'print', cat: 'python', badge: 'badge-python', texto: 'print(mensaje)', snippet: 'print("Mensaje")', desc: 'Imprime un mensaje en la consola.' },
+            { nombre: 'urandom.choice', cat: 'python', badge: 'badge-python', texto: 'urandom.choice(lista)', snippet: 'urandom.choice(mi_lista)', desc: 'Elige un elemento al azar de una lista.' }
+        ];
+
+        var CATALOGO_COMPLETO = XBOT_CATALOGO.concat(MICROPYTHON_AYUDAS);
+
+        // ================= MOTOR DE AUTOCOMPLETADO INTELIGENTE =================
+        function extraerVariablesLocales(cm) {
+            var doc = cm.getValue();
+            var regex = /(?:(?:def|class)\s+([a-zA-Z_]\w*)|([a-zA-Z_]\w*)\s*=)/g;
+            var match;
+            var nombres = new Set();
+            while ((match = regex.exec(doc)) !== null) {
+                var n = match[1] || match[2];
+                if (n && n !== 'setup' && n !== 'import' && n !== 'from') {
+                    nombres.add(n);
+                }
+            }
+            return Array.from(nombres).map(function(v) {
+                return {
+                    nombre: v,
+                    cat: 'var',
+                    badge: 'badge-var',
+                    texto: v,
+                    snippet: v,
+                    desc: 'Variable/función/clase local'
+                };
+            });
+        }
+
+        function xbotHintMejorado(cm) {
+            var cursor = cm.getCursor();
+            var linea = cm.getLine(cursor.line);
+            var inicio = cursor.ch;
+            var fin = cursor.ch;
+
+            while (inicio > 0 && /[\w.]/.test(linea.charAt(inicio - 1))) inicio--;
+            while (fin < linea.length && /[\w.]/.test(linea.charAt(fin))) fin++;
+
+            var prefijoRaw = linea.slice(inicio, fin);
+            var prefijo = prefijoRaw.toLowerCase();
+            if (!prefijo) return null;
+
+            var ultimoPunto = prefijoRaw.lastIndexOf('.');
+            var sufijoPunto = ultimoPunto !== -1 ? prefijoRaw.slice(ultimoPunto).toLowerCase() : '';
+
+            var todoCatalogo = CATALOGO_COMPLETO.concat(extraerVariablesLocales(cm));
+
+            // Filtro con puntuación: coincidencia exacta al inicio > método tras punto > subcadena
+            var sugerencias = [];
+            todoCatalogo.forEach(function(item) {
+                var nombreLower = item.nombre.toLowerCase();
+                var pos = nombreLower.indexOf(prefijo);
+                if (pos !== -1) {
+                    sugerencias.push({
+                        item: item,
+                        score: pos === 0 ? 0 : 1,
+                        fromCh: inicio
+                    });
+                } else if (sufijoPunto && item.metodo && item.metodo.toLowerCase().indexOf(sufijoPunto) === 0) {
+                    sugerencias.push({
+                        item: item,
+                        score: 0,
+                        fromCh: inicio + ultimoPunto
+                    });
+                }
+            });
+
+            sugerencias.sort(function(a, b) {
+                if (a.score !== b.score) return a.score - b.score;
+                return a.item.nombre.localeCompare(b.item.nombre);
+            });
+
+            var opciones = sugerencias.map(function(s) {
+                var item = s.item;
+                return {
+                    text: item.snippet,
+                    displayText: item.nombre,
+                    from: CodeMirror.Pos(cursor.line, s.fromCh),
+                    to: CodeMirror.Pos(cursor.line, fin),
+                    render: function(element, self, data) {
+                        element.className = 'CodeMirror-hint';
+
+                        var badge = document.createElement('span');
+                        badge.className = 'hint-badge ' + item.badge;
+                        badge.textContent = item.cat.slice(0, 4);
+
+                        var label = document.createElement('span');
+                        label.className = 'hint-label';
+                        label.textContent = item.texto;
+
+                        var desc = document.createElement('span');
+                        desc.className = 'hint-desc';
+                        desc.textContent = item.desc;
+
+                        element.appendChild(badge);
+                        element.appendChild(label);
+                        element.appendChild(desc);
+                    }
+                };
+            });
+
+            return {
+                list: opciones,
+                from: CodeMirror.Pos(cursor.line, inicio),
+                to: CodeMirror.Pos(cursor.line, fin)
+            };
+        }
+
+        // ================= INICIALIZACIÓN DE CODEMIRROR =================
+        function obtenerTemaEditor() {
+            var temaApp = window.obtenerTema ? window.obtenerTema() : 'oscuro';
+            return temaApp === 'oscuro' ? 'xbotoscuro' : 'xbotclaro';
+        }
+
+        var editor = CodeMirror.fromTextArea(document.getElementById('editor-python'), {
+            mode: 'python',
+            theme: obtenerTemaEditor(),
+            lineNumbers: true,
+            indentUnit: 4,
+            tabSize: 4,
+            indentWithTabs: false,
+            smartIndent: true,
+            matchBrackets: true,
+            autoCloseBrackets: true,
+            styleActiveLine: true,
+            extraKeys: {
+                'Ctrl-Space': function (cm) { CodeMirror.showHint(cm, xbotHintMejorado, { completeSingle: false }); },
+                'Tab': function (cm) {
+                    if (cm.somethingSelected()) {
+                        cm.indentSelection("add");
+                    } else {
+                        cm.replaceSelection("    ", "end");
+                    }
+                },
+                'Shift-Tab': function (cm) {
+                    cm.indentSelection("subtract");
+                },
+                'Ctrl-S': function() { guardarProyecto(); },
+                'Cmd-S': function() { guardarProyecto(); },
+                'Ctrl-N': function() { nuevoProyecto(); },
+                'Cmd-N': function() { nuevoProyecto(); },
+                'Ctrl-O': function() { abrirProyecto(); },
+                'Cmd-O': function() { abrirProyecto(); },
+                'Ctrl-Enter': function() { enviar(); },
+                'Cmd-Enter': function() { enviar(); },
+                'Ctrl-/': function(cm) {
+                    // Alternar comentarios con '#'
+                    var from = cm.getCursor("from");
+                    var to = cm.getCursor("to");
+                    for (var i = from.line; i <= to.line; i++) {
+                        var l = cm.getLine(i);
+                        if (l.trim().startsWith("#")) {
+                            cm.setLine(i, l.replace(/^\s*#\s?/, ""));
+                        } else {
+                            cm.setLine(i, "# " + l);
+                        }
+                    }
+                }
+            },
+            hintOptions: { hint: xbotHintMejorado, completeSingle: false }
+        });
+
+        // Sincronizar tema con selector claro/oscuro
+        if (window.onTemaCambiado) {
+            window.onTemaCambiado(function () {
+                editor.setOption('theme', obtenerTemaEditor());
+            });
+        }
+
+        // Autocompletado continuo mientras escribe letras
+        editor.on('inputRead', function (cm, change) {
+            if (change.text[0] && /[a-zA-Z_]/.test(change.text[0])) {
+                CodeMirror.showHint(cm, xbotHintMejorado, { completeSingle: false });
+            }
+        });
+
+        // Seguimiento de cambios
+        var proyectoModificado = false;
+        editor.on('change', function () {
+            proyectoModificado = true;
+            programarGuardadoBorrador();
+        });
+
+        async function confirmarCambioModo(e) {
+            if (!proyectoModificado) return true;
+            if (e) e.preventDefault();
+            var continuar = await pedirConfirmacion('Tienes cambios sin guardar en el código. Si cambias de modo se perderán. ¿Seguro que quieres continuar sin guardar?');
+            if (continuar) {
+                window.location.href = 'selector.html';
+            }
+            return false;
+        }
+
+        // ================= PANEL DE GUÍA / REFERENCIA =================
+        var categoriaRefActual = 'todos';
+        var textoBusquedaRef = '';
+
+        function insertarSnippetEnEditor(snippet) {
+            var cursor = editor.getCursor();
+            var lineaActual = editor.getLine(cursor.line);
+            var antesCursor = lineaActual.slice(0, cursor.ch);
+            var indentMatch = antesCursor.match(/^(\s*)/);
+            var indent = indentMatch ? indentMatch[1] : '';
+            var textoInsertar = snippet;
+            if (indent && snippet.indexOf('\n') !== -1) {
+                textoInsertar = snippet.replace(/\n/g, '\n' + indent);
+            }
+            editor.replaceSelection(textoInsertar);
+            editor.focus();
+        }
+
+        function renderCatalogoReferencia(filtro, busqueda) {
+            var contenedor = document.getElementById('lista-referencia');
+            contenedor.innerHTML = '';
+
+            var q = (busqueda || '').trim().toLowerCase();
+            var lista = CATALOGO_COMPLETO.filter(function(item) {
+                var coincideCat = (filtro === 'todos' || item.cat === filtro);
+                if (!coincideCat) return false;
+                if (!q) return true;
+                return item.nombre.toLowerCase().indexOf(q) !== -1 ||
+                    item.texto.toLowerCase().indexOf(q) !== -1 ||
+                    item.desc.toLowerCase().indexOf(q) !== -1 ||
+                    item.snippet.toLowerCase().indexOf(q) !== -1;
+            });
+
+            if (lista.length === 0) {
+                var empty = document.createElement('div');
+                empty.className = 'ref-empty';
+                empty.textContent = 'No se encontraron ayudas para esa búsqueda.';
+                contenedor.appendChild(empty);
+                return;
+            }
+
+            lista.forEach(function(item) {
+                var card = document.createElement('div');
+                card.className = 'ref-card';
+
+                var top = document.createElement('div');
+                top.className = 'ref-card-top';
+
+                var title = document.createElement('div');
+                title.className = 'ref-card-title';
+                title.textContent = item.texto;
+
+                var btnInsert = document.createElement('button');
+                btnInsert.className = 'ref-insert-btn';
+                btnInsert.textContent = '+ Insertar';
+                btnInsert.onclick = function() {
+                    insertarSnippetEnEditor(item.snippet);
+                };
+
+                top.appendChild(title);
+                top.appendChild(btnInsert);
+
+                var desc = document.createElement('div');
+                desc.className = 'ref-card-desc';
+                desc.textContent = item.desc;
+
+                card.appendChild(top);
+                card.appendChild(desc);
+
+                if (item.snippet.indexOf('\n') !== -1 || item.cat === 'lista' || item.cat === 'dict' || item.cat === 'clase' || item.cat === 'control' || item.cat === 'python') {
+                    var code = document.createElement('pre');
+                    code.className = 'ref-card-code';
+                    code.textContent = item.snippet;
+                    card.appendChild(code);
+                }
+
+                contenedor.appendChild(card);
+            });
+        }
+
+        function toggleReferencia() {
+            var panel = document.getElementById('panel-referencia');
+            panel.classList.toggle('oculto');
+            setTimeout(function() { editor.refresh(); }, 220);
+        }
+
+        function filtrarReferencia(categoria, boton) {
+            categoriaRefActual = categoria;
+            var tabs = document.querySelectorAll('.ref-tab');
+            tabs.forEach(function(t) { t.classList.remove('activo'); });
+            if (boton) {
+                boton.classList.add('activo');
+            }
+            renderCatalogoReferencia(categoriaRefActual, textoBusquedaRef);
+        }
+
+        function buscarEnReferencia(valor) {
+            textoBusquedaRef = valor || '';
+            renderCatalogoReferencia(categoriaRefActual, textoBusquedaRef);
+        }
+
+        renderCatalogoReferencia(categoriaRefActual, textoBusquedaRef);
+
+        // ================= GUARDAR, ABRIR Y ARCHIVOS RECIENTES =================
+        var rutaArchivoActual = null;
+
+        // Plantilla que se carga al empezar un programa nuevo.
+        var PLANTILLA_PYTHON = 'from robotlib import *\n' +
+            'import uasyncio\n' +
+            'import time\n' +
+            'import urandom\n' +
+            '\n' +
+            'async def setup():\n' +
+            '    print("Xbot listo para funcionar!")\n';
+
+        var FILTROS_PYTHON = [
+            { name: 'Código MicroPython', extensions: ['py'] },
+            { name: 'Todos los archivos', extensions: ['*'] }
+        ];
+
+        function nombreDesdeRuta(ruta) {
+            return ruta.split(/[\\/]/).pop();
+        }
+
+        // actualizarNombreArchivoMostrado(origen) — muestra el nombre del archivo abierto
+        // junto al título. Si el código no viene de un archivo (por ejemplo, importado
+        // desde Blockly), se muestra el texto de "origen".
+        function actualizarNombreArchivoMostrado(origen) {
+            var span = document.getElementById('nombre-archivo-python');
+            if (rutaArchivoActual) {
+                span.textContent = '— ' + nombreDesdeRuta(rutaArchivoActual);
+            } else if (origen) {
+                span.textContent = '— ' + origen;
+            } else {
+                span.textContent = '';
+            }
+        }
+
+        function registrarArchivoReciente(ruta) {
+            if (!ruta) return;
+            xbotRecientes.agregar(ruta, 'python');
+            xbotUltimoArchivo.recordar('python', ruta);
+        }
+
+        function guardarProyecto() {
+            var codigo = editor.getValue();
+            window.guardarArchivoXbot(codigo, 'programa.py', FILTROS_PYTHON, rutaArchivoActual)
+                .then(function (resultado) {
+                    if (resultado.cancelado) return;
+                    rutaArchivoActual = resultado.ruta;
+                    proyectoModificado = false;
+                    actualizarNombreArchivoMostrado();
+                    registrarArchivoReciente(resultado.ruta);
+                    xbotBorrador.borrar('python');
+                })
+                .catch(function (err) {
+                    return mostrarAviso('Error al guardar el archivo: ' + err.message);
+                })
+                .finally(function () {
+                    editor.focus();
+                });
+        }
+
+        // nuevoProyecto() — empieza un programa nuevo con la plantilla inicial.
+        async function nuevoProyecto() {
+            if (proyectoModificado) {
+                var continuar = await pedirConfirmacion('Se reemplazará el código actual por una plantilla nueva. ¿Seguro que quieres empezar un programa nuevo?');
+                if (!continuar) {
+                    editor.focus();
+                    return;
+                }
+            }
+
+            editor.setValue(PLANTILLA_PYTHON);
+            rutaArchivoActual = null;
+            actualizarNombreArchivoMostrado();
+            xbotBorrador.borrar('python');
+            xbotUltimoArchivo.olvidar('python');
+            setTimeout(function () { proyectoModificado = false; }, 0);
+            editor.focus();
+        }
+
+        async function abrirProyecto() {
+            var continuar = await pedirConfirmacion('Se reemplazará el código actual del editor. ¿Seguro que quieres abrir otro archivo?');
+            if (!continuar) {
+                editor.focus();
+                return;
+            }
+
+            window.abrirArchivoXbot(FILTROS_PYTHON)
+                .then(function (resultado) {
+                    if (resultado.cancelado) return;
+                    editor.setValue(resultado.contenido);
+                    rutaArchivoActual = resultado.ruta;
+                    actualizarNombreArchivoMostrado();
+                    registrarArchivoReciente(resultado.ruta);
+                    xbotBorrador.borrar('python');
+                    setTimeout(function () { proyectoModificado = false; }, 0);
+                })
+                .catch(function (err) {
+                    return mostrarAviso('Error al abrir el archivo: ' + err.message);
+                })
+                .finally(function () {
+                    editor.focus();
+                });
+        }
+
+        // abrirArchivoPorRuta(ruta, sinConfirmar, silencioso) — carga en el editor un
+        // archivo del disco sin pasar por el diálogo nativo. Lo usan la lista de
+        // recientes, el selector y la reapertura automática del último archivo.
+        async function abrirArchivoPorRuta(ruta, sinConfirmar, silencioso) {
+            if (!sinConfirmar && proyectoModificado) {
+                var continuar = await pedirConfirmacion('Se reemplazará el código actual del editor. ¿Seguro que quieres abrir "' + nombreDesdeRuta(ruta) + '"?');
+                if (!continuar) {
+                    editor.focus();
+                    return;
+                }
+            }
+
+            try {
+                var resultado = await leerArchivoXbot(ruta);
+                editor.setValue(resultado.contenido);
+                rutaArchivoActual = ruta;
+                actualizarNombreArchivoMostrado();
+                registrarArchivoReciente(ruta);
+                xbotBorrador.borrar('python');
+                setTimeout(function () { proyectoModificado = false; }, 0);
+            } catch (err) {
+                xbotRecientes.quitar(ruta);
+                if (xbotUltimoArchivo.leer('python') === ruta) xbotUltimoArchivo.olvidar('python');
+                if (!silencioso) {
+                    await mostrarAviso('No se pudo abrir "' + ruta + '".\n\nPuede que el archivo se haya movido o eliminado. Se ha quitado de la lista de recientes.');
+                }
+            }
+            editor.focus();
+        }
+
+        function abrirRecientes() {
+            mostrarRecientesXbot({
+                modo: 'python',
+                alElegir: function (ruta) { abrirArchivoPorRuta(ruta); }
+            });
+        }
+
+        // ================= AUTOGUARDADO DEL BORRADOR =================
+        // Mientras haya cambios sin guardar, se copia el código en localStorage cada
+        // pocos instantes. Si se cierra la app o se cambia de modo por accidente, al
+        // volver se ofrece restaurar ese borrador.
+        var temporizadorBorrador = null;
+
+        function guardarBorradorAhora() {
+            if (!proyectoModificado) return;
+            xbotBorrador.guardar('python', { contenido: editor.getValue(), ruta: rutaArchivoActual });
+        }
+
+        function programarGuardadoBorrador() {
+            if (temporizadorBorrador) clearTimeout(temporizadorBorrador);
+            temporizadorBorrador = setTimeout(guardarBorradorAhora, 800);
+        }
+
+        window.addEventListener('beforeunload', guardarBorradorAhora);
+
+        // Al arrancar: traspaso desde Blockly, archivo pedido desde el selector o borrador.
+        async function inicializarEditorPython() {
+            var traspaso = xbotTraspaso.recibir('python.html');
+
+            // 1. Código generado en Blockly ("Abrir en MicroPython").
+            if (traspaso && typeof traspaso.codigo === 'string' && traspaso.codigo.trim() !== '') {
+                editor.setValue(traspaso.codigo);
+                rutaArchivoActual = null;
+                actualizarNombreArchivoMostrado('desde Blockly (sin guardar)');
+                xbotBorrador.guardar('python', { contenido: traspaso.codigo, ruta: null });
+                setTimeout(function () { proyectoModificado = true; }, 0);
+                await mostrarAviso('Código importado desde Blockly' + (traspaso.origen ? ' (' + traspaso.origen + ')' : '') + '.\n\nYa puedes editarlo aquí y guardarlo como archivo .py o enviarlo al robot. Los bloques originales siguen en Blockly.');
+                editor.focus();
+                return;
+            }
+
+            // 2. Archivo concreto pedido desde el selector (lista de recientes).
+            if (traspaso && typeof traspaso.ruta === 'string' && traspaso.ruta) {
+                await abrirArchivoPorRuta(traspaso.ruta, true);
+                return;
+            }
+
+            // 3. Borrador sin guardar de la última sesión.
+            var borrador = xbotBorrador.leer('python');
+            if (borrador) {
+                if (borrador.contenido.trim() === '' || borrador.contenido === editor.getValue()) {
+                    // Borrador vacío o idéntico al código por defecto: no merece la pena preguntar.
+                    xbotBorrador.borrar('python');
+                } else {
+                    var restaurar = await pedirConfirmacion('Se encontró un borrador sin guardar de la última sesión' +
+                        (borrador.ruta ? ' (' + nombreDesdeRuta(borrador.ruta) + ')' : '') +
+                        '.\n\n¿Quieres restaurarlo?');
+                    if (restaurar) {
+                        editor.setValue(borrador.contenido);
+                        rutaArchivoActual = borrador.ruta || null;
+                        actualizarNombreArchivoMostrado();
+                        setTimeout(function () { proyectoModificado = true; }, 0);
+                        editor.focus();
+                        return;
+                    }
+                    xbotBorrador.borrar('python');
+                }
+            }
+
+            // 4. Si no hay nada pendiente, reabrir el último archivo que se estaba editando.
+            var ultimaRuta = xbotUltimoArchivo.leer('python');
+            if (ultimaRuta && ultimaRuta !== rutaArchivoActual) {
+                await abrirArchivoPorRuta(ultimaRuta, true, true);
+            }
+        }
+
+        inicializarEditorPython();
+
+        async function enviar() {
+            var codigo = editor.getValue();
+            var robot = getRobotConectado();
+            if (!robot) {
+                await mostrarAviso('No hay ningún robot conectado. Usa "Conectar robot" arriba a la derecha.');
+                editor.focus();
+                return;
+            }
+
+            enviarCodigoAlRobot(codigo)
+                .then(function () {
+                    if (robot.tipo === 'usb') {
+                        return mostrarAviso('Código enviado a ' + robot.nombre + ' — el robot se está reiniciando para ejecutarlo');
+                    } else {
+                        return mostrarAviso('Código enviado por WiFi a ' + robot.nombre);
+                    }
+                })
+                .catch(function (err) {
+                    return mostrarAviso('Error al enviar el código: ' + err.message);
+                })
+                .finally(function () {
+                    editor.focus();
+                });
+        }
+    </script>
+</body>
+</html>

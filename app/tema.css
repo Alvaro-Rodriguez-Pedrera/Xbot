@@ -1,0 +1,77 @@
+/* tema.css — Variables y colores compartidos para el modo claro/oscuro de Xbot.
+   Se activa/desactiva mediante el atributo data-tema en <html> (ver tema.js). */
+
+:root {
+    --xbot-bg: #ffffff;
+    --xbot-bg-elevada: #ffffff;
+    --xbot-texto: #222222;
+    --xbot-texto-tenue: #666666;
+    --xbot-borde: #dddddd;
+    --xbot-acento: #1D9E75;
+    --xbot-acento-hover: #17856a;
+    --xbot-boton-bg: #16213e;
+    --xbot-boton-texto: #f0f0f0;
+    --xbot-boton-texto-tenue: #9aa0b4;
+    --xbot-input-bg: #ffffff;
+    --xbot-input-borde: #cccccc;
+    --xbot-lienzo-bg: #F9F9F9;
+    --xbot-sombra: rgba(0, 0, 0, 0.15);
+    --xbot-codigo-bg: #fafafa;
+}
+
+:root[data-tema="oscuro"] {
+    --xbot-bg: #1a1a2e;
+    --xbot-bg-elevada: #16213e;
+    --xbot-texto: #f0f0f0;
+    --xbot-texto-tenue: #9aa0b4;
+    --xbot-borde: #33395c;
+    --xbot-acento: #1D9E75;
+    --xbot-acento-hover: #23b98a;
+    --xbot-boton-bg: #f0f0f0;
+    --xbot-boton-texto: #16213e;
+    --xbot-boton-texto-tenue: #666666;
+    --xbot-input-bg: #0f3460;
+    --xbot-input-borde: #33395c;
+    --xbot-lienzo-bg: #20263f;
+    --xbot-sombra: rgba(0, 0, 0, 0.5);
+    --xbot-codigo-bg: #10162a;
+}
+
+html, body {
+    background: var(--xbot-bg);
+    color: var(--xbot-texto);
+}
+
+.xbot-pagina {
+    background: var(--xbot-bg);
+    color: var(--xbot-texto);
+}
+
+.xbot-header, .xbot-footer {
+    background: var(--xbot-bg-elevada) !important;
+    color: var(--xbot-texto);
+    border-color: var(--xbot-borde) !important;
+}
+
+.xbot-link-volver {
+    color: var(--xbot-texto-tenue) !important;
+}
+
+.xbot-btn-tema {
+    background: var(--xbot-boton-bg);
+    color: var(--xbot-boton-texto);
+    border: 1px solid var(--xbot-borde);
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.xbot-btn-tema:hover {
+    opacity: 0.85;
+}
+
+html, body, .xbot-header, .xbot-footer {
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}

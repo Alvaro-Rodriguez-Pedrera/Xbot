@@ -1,0 +1,3973 @@
+﻿<!DOCTYPE html>
+<html>
+    <head>
+        <script src="tema.js"></script>
+        <script src="dialogos.js"></script>
+        <script src="recientes.js"></script>
+        <link rel="stylesheet" href="tema.css">
+        <title>Xbot — editor de bloques</title>
+        <script src="blockly/blockly.min.js"></script>
+        <script src="blockly/python_compressed.js"></script>
+    </head>
+    <body style="margin:0; font-family: sans-serif;">
+
+        <div class="xbot-pagina" style="height:100vh; display:flex; flex-direction:column;">
+
+            <div class="xbot-header" style="border-bottom:1px solid; padding:10px 16px; display:flex; align-items:center; justify-content:space-between;">
+                <span style="font-weight:500; font-size:15px;">Xbot — editor de bloques <span id="nombre-archivo-blockly" class="xbot-link-volver" style="font-weight:400; font-size:13px;"></span></span>
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <a href="selector.html" style="font-size:13px; text-decoration:none; background:var(--xbot-boton-bg); color:var(--xbot-boton-texto); padding:8px 14px; border-radius:6px; display:inline-block;" onclick="return confirmarCambioModo(event)">← Cambiar modo</a>
+                    <div id="zona-conexion"></div>
+                </div>
+            </div>
+
+<div id="blocklyDiv" style="flex:1;"></div>
+<div id="barra-variables" class="xbot-footer" style="border-top:1px solid; padding:8px 16px; display:flex; align-items:center; gap:8px;">
+    <button onclick="nuevaVariable()" style="background:#FF8C1A;color:white;border:none;padding:5px 12px;border-radius:4px;font-size:12px;cursor:pointer;">+ Nueva variable</button>
+    <div id="lista-variables" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+    <button onclick="nuevaLista()" style="background:#FF661A;color:white;border:none;padding:5px 12px;border-radius:4px;font-size:12px;cursor:pointer;">+ Nueva lista</button>
+    <div id="lista-listas" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+    <button onclick="nuevoDiccionario()" style="background:#26A69A;color:white;border:none;padding:5px 12px;border-radius:4px;font-size:12px;cursor:pointer;">+ Nuevo diccionario</button>
+    <div id="lista-diccionarios" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+<button onclick="nuevoMensaje()" style="background:#FFD500;color:white;border:none;padding:5px 12px;border-radius:4px;font-size:12px;cursor:pointer;">+ Nuevo mensaje</button>
+    <div id="lista-mensajes" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+    <button onclick="nuevoBloque()" style="background:#FF6680;color:white;border:none;padding:5px 12px;border-radius:4px;font-size:12px;cursor:pointer;">Crear un bloque</button>
+<div id="lista-mis-bloques" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+</div>
+
+
+
+            <div class="xbot-footer" style="border-top:1px solid; padding:10px 16px; display:flex; justify-content:space-between; align-items:center;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <button onclick="guardarProyecto()" title="Ctrl + S" style="background:var(--xbot-boton-bg); color:var(--xbot-boton-texto); border:1px solid var(--xbot-borde); padding:8px 14px; border-radius:6px; font-size:13px; cursor:pointer;">💾 Guardar <small style="opacity:0.7;">(Ctrl+S)</small></button>
+                    <button onclick="nuevoProyecto()" title="Ctrl + N" style="background:var(--xbot-boton-bg); color:var(--xbot-boton-texto); border:1px solid var(--xbot-borde); padding:8px 14px; border-radius:6px; font-size:13px; cursor:pointer;">🗋 Nuevo <small style="opacity:0.7;">(Ctrl+N)</small></button>
+                    <button onclick="abrirProyecto()" title="Ctrl + O" style="background:var(--xbot-boton-bg); color:var(--xbot-boton-texto); border:1px solid var(--xbot-borde); padding:8px 14px; border-radius:6px; font-size:13px; cursor:pointer;">📂 Abrir <small style="opacity:0.7;">(Ctrl+O)</small></button>
+                    <button onclick="abrirRecientes()" title="Proyectos abiertos recientemente" style="background:var(--xbot-boton-bg); color:var(--xbot-boton-texto); border:1px solid var(--xbot-borde); padding:8px 14px; border-radius:6px; font-size:13px; cursor:pointer;">🕘 Recientes</button>
+                    <button onclick="toggleCodigo()" title="Ctrl + K" style="background:var(--xbot-boton-bg); color:var(--xbot-boton-texto); border:1px solid var(--xbot-borde); padding:8px 14px; border-radius:6px; font-size:13px; cursor:pointer;">👁️ Ver código <small style="opacity:0.7;">(Ctrl+K)</small></button>
+                    <button onclick="abrirEnMicroPython()" title="Genera el código Python de estos bloques y lo abre en el editor MicroPython para seguir editándolo" style="background:#FF8C1A; color:white; border:none; padding:8px 14px; border-radius:6px; font-size:13px; cursor:pointer;">🐍 Abrir en MicroPython</button>
+                </div>
+                <button onclick="enviar()" title="Ctrl + Enter" style="background:#1D9E75; color:white; border:none; padding:8px 22px; border-radius:6px; font-size:14px; font-weight:600; cursor:pointer; display:flex; align-items:center; gap:6px;">
+                    ▶ <span>Enviar al robot</span> <small style="opacity:0.85; font-size:11px; font-weight:normal;">(Ctrl+Enter)</small>
+                </button>
+            </div>
+
+            <textarea id="codigo" style="display:none; width:100%; height:200px; font-family:monospace; font-size:12px; border-top:1px solid var(--xbot-borde); padding:12px; box-sizing:border-box; background:var(--xbot-codigo-bg); color:var(--xbot-texto);" readonly></textarea>
+        </div>
+        
+
+        <script>
+            // pedirTexto(), pedirConfirmacion() y mostrarAviso() vienen de dialogos.js
+            // para evitar los diálogos nativos de Electron que bloquean el foco en Windows.
+
+            // esNombrePythonValido(nombre) — comprueba que sea un identificador Python válido:
+            // empieza con letra o _, seguido de letras, dígitos o _. Se usa para validar nombres
+            // de variables, mensajes y bloques personalizados antes de aceptarlos.
+            function esNombrePythonValido(nombre) {
+                return /^[a-zA-Z_][a-zA-Z0-9_]*$/.test(nombre);
+            }
+
+            // crearTagItem(texto, color, onEliminar) — crea etiquetas visuales seguras contra XSS
+            function crearTagItem(texto, color, onEliminar) {
+                var tag = document.createElement('span');
+                tag.style.cssText = 'background:' + color + ';color:white;padding:3px 8px;border-radius:4px;font-size:12px;display:inline-flex;align-items:center;gap:4px;';
+                var spanTexto = document.createElement('span');
+                spanTexto.textContent = texto;
+                tag.appendChild(spanTexto);
+
+                var btnCerrar = document.createElement('span');
+                btnCerrar.textContent = '×';
+                btnCerrar.style.cssText = 'cursor:pointer;font-weight:bold;margin-left:4px;';
+                btnCerrar.addEventListener('click', onEliminar);
+                tag.appendChild(btnCerrar);
+
+                return tag;
+            }
+
+            Blockly.Blocks['robot_inicio'] = {
+                init: function() {
+                    this.appendDummyInput()
+                        .appendField('al iniciar');
+                    this.appendStatementInput('SETUP');
+                    this.setColour('#FFD500');
+                    this.setDeletable(false);
+                    this.setMovable(false);
+                    this.setTooltip('Bloque principal del robot');
+                }
+            };
+
+            Blockly.Python['robot_inicio'] = function(block) {
+    var setup = Blockly.Python.statementToCode(block, 'SETUP');
+    var configPuertos = generarConfiguracionPuertosAuto();
+    var initListas = '';
+    var globalListas = '';
+    if (typeof listas !== 'undefined' && listas.length > 0) {
+        initListas = '# Listas\n' + listas.map(function(l) { return l + ' = []'; }).join('\n') + '\n\n';
+        globalListas = '    global ' + listas.join(', ') + '\n';
+    }
+    var initDicts = '';
+    var globalDicts = '';
+    if (typeof diccionarios !== 'undefined' && diccionarios.length > 0) {
+        initDicts = '# Diccionarios\n' + diccionarios.map(function(d) { return d + ' = {}'; }).join('\n') + '\n\n';
+        globalDicts = '    global ' + diccionarios.join(', ') + '\n';
+    }
+    return 'from robotlib import *\nimport uasyncio\nimport time\nimport urandom\n\n' + initListas + initDicts + '_tiempo_inicio_cronometro = time.ticks_ms()\n\nasync def setup():\n' + globalListas + globalDicts + configPuertos + (setup || '    pass\n');
+};
+
+Blockly.Python.INDENT = '    ';
+
+            Blockly.Blocks['robot_wait'] = {
+                init: function() {
+                    this.appendValueInput('SEC')
+                        .setCheck('Number')
+                        .appendField('esperar');
+                    this.appendDummyInput()
+                        .appendField('segundos');
+                    this.setPreviousStatement(true, null);
+                    this.setNextStatement(true, null);
+                    this.setColour('#FFAB19');
+                    this.setTooltip('Espera los segundos indicados');
+                }
+            };
+
+            Blockly.Python['robot_wait'] = function(block) {
+                var seg = Blockly.Python.valueToCode(block, 'SEC', Blockly.Python.ORDER_ATOMIC);
+                return 'await uasyncio.sleep_ms(int(' + seg + ' * 1000))\n';
+            };
+
+            // Versión "modo avanzado": esperar directamente en milisegundos, sin conversión
+            Blockly.Blocks['robot_wait_ms'] = {
+                init: function() {
+                    this.appendValueInput('MS')
+                        .setCheck('Number')
+                        .appendField('esperar');
+                    this.appendDummyInput()
+                        .appendField('milisegundos');
+                    this.setPreviousStatement(true, null);
+                    this.setNextStatement(true, null);
+                    this.setColour('#FFAB19');
+                    this.setTooltip('Espera los milisegundos indicados');
+                }
+            };
+
+            Blockly.Python['robot_wait_ms'] = function(block) {
+                var ms = Blockly.Python.valueToCode(block, 'MS', Blockly.Python.ORDER_ATOMIC);
+                return 'await uasyncio.sleep_ms(' + ms + ')\n';
+            };
+
+            Blockly.Blocks['robot_sensor_fijo'] = {
+                init: function() {
+                    this.appendDummyInput()
+                        .appendField(new Blockly.FieldDropdown([
+                            ['Distancia', 'Distance'],
+                            ['Botón', 'Button'],
+                            ['Grados del giroscopio', 'Gyroscope' ]
+                        ]), 'SENSOR');
+                    this.setOutput(true, 'Number');
+                    this.setColour('#5CB1D6');
+                    this.setTooltip('Sensor fijo del robot');
+                }
+            };
+
+            Blockly.Python['robot_sensor_fijo'] = function(block) {
+    var sensor = block.getFieldValue('SENSOR');
+    return [sensor + '()', Blockly.Python.ORDER_ATOMIC];
+};
+
+            // Versión "modo sencillo": solo Distancia y Grados del giroscopio (sin Botón,
+            // que en modo sencillo tiene su propio bloque en Eventos)
+            Blockly.Blocks['robot_sensor_fijo_simple'] = {
+                init: function() {
+                    this.appendDummyInput()
+                        .appendField(new Blockly.FieldDropdown([
+                            ['Distancia', 'Distance'],
+                            ['Grados del giroscopio', 'Gyroscope' ]
+                        ]), 'SENSOR');
+                    this.setOutput(true, 'Number');
+                    this.setColour('#5CB1D6');
+                    this.setTooltip('Sensor fijo del robot');
+                }
+            };
+
+            Blockly.Python['robot_sensor_fijo_simple'] = Blockly.Python['robot_sensor_fijo'];
+
+
+            Blockly.Blocks['robot_sensor_puerto'] = {
+                init: function() {
+                    this.appendDummyInput()
+                        .appendField(new Blockly.FieldDropdown([
+                            ['A', '"A"'],
+                            ['B', '"B"'],
+                            ['C', '"C"'],
+                            ['D', '"D"'],
+                            ['E', '"E"']
+                        ]), 'PORT')
+                        .appendField(new Blockly.FieldDropdown([
+                            ['Analógico', 'ADC'],
+                            ['Digital', 'D_IN']
+                        ]), 'TYPE');
+                    this.setOutput(true, 'Number');
+                    this.setColour('#5CB1D6');
+                    this.setTooltip('Devuelve el valor del puerto modular');
+                }
+            };
+
+            Blockly.Python['robot_sensor_puerto'] = function(block) {
+                var port = block.getFieldValue('PORT');
+                var type = block.getFieldValue('TYPE');
+                return ['P(\'' + type + '\', ' + port + ', None)', Blockly.Python.ORDER_ATOMIC];
+            };
+
+            Blockly.Blocks['robot_wait_until'] = {
+                init: function() {
+                    this.appendValueInput('CONDITION')
+                        .setCheck('Boolean')
+                        .appendField('esperar hasta que');
+                    this.setPreviousStatement(true, null);
+                    this.setNextStatement(true, null);
+                    this.setColour('#FFAB19');
+                    this.setTooltip('Espera hasta que el sensor cumpla la condici�n');
+                }
+            };
+
+            Blockly.Python['robot_wait_until'] = function(block) {
+                var conditionBlock = block.getInputTargetBlock('CONDITION');
+                if (!conditionBlock || conditionBlock.type !== 'robot_comparar') {
+                    return '';
+                }
+
+                var sensor = Blockly.Python.valueToCode(conditionBlock, 'A', Blockly.Python.ORDER_ATOMIC) || '0';
+                var value = Blockly.Python.valueToCode(conditionBlock, 'B', Blockly.Python.ORDER_ATOMIC) || '0';
+                var operator = conditionBlock.getFieldValue('OP');
+                var sensorCall = sensor.match(/^([A-Za-z_][A-Za-z0-9_]*)\(\)$/);
+                if (sensorCall) {
+                    sensor = sensorCall[1];
+                } else {
+                    sensor = 'lambda: ' + sensor;
+                }
+                return 'await Wait_until(' + sensor + ', \'' + operator + '\', ' + value + ')\n';
+            };
+            Blockly.Blocks['robot_escribir'] = {
+                init: function() {
+                    this.appendValueInput('DESTINO')
+                        .appendField('escribir en');
+                    this.appendValueInput('VALUE')
+                        .setCheck('Number')
+                        .appendField('valor');
+                    this.setInputsInline(true);
+                    this.setPreviousStatement(true, null);
+                    this.setNextStatement(true, null);
+                    this.setColour('#CF63CF');
+                    this.setTooltip('Escribe un valor en el destino indicado');
+                }
+            };
+
+            Blockly.Python['robot_escribir'] = function(block) {
+    var destino = Blockly.Python.valueToCode(block, 'DESTINO', Blockly.Python.ORDER_ATOMIC);
+    var value = Blockly.Python.valueToCode(block, 'VALUE', Blockly.Python.ORDER_ATOMIC);
+    if (destino.startsWith('Led') || destino.startsWith('Buzzer')) {
+        var parts = destino.split(', ');
+        return 'await ' + parts[0] + '(' + value + ', ' + parts[1] + ')\n';
+    } else {
+        return 'P(' + destino + ', ' + value + ')\n';
+    }
+};
+
+            Blockly.Blocks['robot_destino_fijo'] = {
+                init: function() {
+                    this.appendDummyInput()
+                        .appendField(new Blockly.FieldDropdown([
+                            ['LED', 'Led'],
+                            ['Buzzer', 'Buzzer']
+                        ]), 'DEST');
+                    this.appendValueInput('MS')
+                        .setCheck('Number')
+                        .appendField('durante milisegundos:');
+                    this.setInputsInline(true);
+                    this.setOutput(true, null);
+                    this.setColour('#CF63CF');
+                    this.setTooltip('LED o Buzzer del robot');
+                }
+            };
+
+            Blockly.Python['robot_destino_fijo'] = function(block) {
+                var dest = block.getFieldValue('DEST');
+                var ms = Blockly.Python.valueToCode(block, 'MS', Blockly.Python.ORDER_ATOMIC);
+                return [dest + ', ' + ms , Blockly.Python.ORDER_ATOMIC];
+            };
+
+            Blockly.Blocks['robot_destino_puerto'] = {
+                init: function() {
+                    this.appendDummyInput()
+                        .appendField(new Blockly.FieldDropdown([
+                            ['A', '"A"'],
+                            ['B', '"B"'],
+                            ['C', '"C"'],
+                            ['D', '"D"'],
+                            ['E', '"E"']
+                        ]), 'PORT')
+                        .appendField(new Blockly.FieldDropdown([
+                            ['Digital', "'D_OUT'"],
+                            ['PWM', "'PWM'"]
+                        ]), 'TYPE');
+                    this.setOutput(true, null);
+                    this.setColour('#CF63CF');
+                    this.setTooltip('Puerto modular del robot');
+                }
+            };
+
+            Blockly.Python['robot_destino_puerto'] = function(block) {
+                var port = block.getFieldValue('PORT');
+                var type = block.getFieldValue('TYPE');
+                return [type + ', ' + port, Blockly.Python.ORDER_ATOMIC];
+            };
+
+            Blockly.Blocks['robot_servo'] = {
+                init: function() {
+                    this.appendDummyInput()
+                    .appendField('Servo usar puerto:')
+                        .appendField(new Blockly.FieldDropdown([
+                            ['A', '"A"'],
+                            ['B', '"B"'],
+                            ['C', '"C"'],
+                            ['D', '"D"'],
+                            ['E', '"E"']
+                        ]), 'PORT')
+                    this.appendValueInput('VALUE')
+                        .setCheck('Number')
+                        .appendField('hasta grados');
+                    this.setInputsInline(true);
+                    this.setPreviousStatement(true, null);
+                    this.setNextStatement(true, null);
+                    this.setColour('#CF63CF');
+                    this.setTooltip('Escribe un valor en el destino indicado');
+                }
+            };
+
+            Blockly.Python['robot_servo'] = function(block) {
+    var puerto = block.getFieldValue('PORT');
+    var value = Blockly.Python.valueToCode(block, 'VALUE', Blockly.Python.ORDER_ATOMIC) || '0';
+    return 'P("Servo", ' + puerto + ', ' + value + ')\n';
+};
+
+            // Versión "modo sencillo": visualmente idéntica a robot_servo, pero su puerto
+            // se configura solo (P_type('Servo', puerto)) en vez de necesitar el bloque
+            // manual "configurar puerto" — ver recopilarConfiguracionesPuertos().
+            Blockly.Blocks['robot_servo_simple'] = {
+                init: function() {
+                    this.appendDummyInput()
+                    .appendField('Servo usar puerto:')
+                        .appendField(new Blockly.FieldDropdown([
+                            ['A', '"A"'],
+                            ['B', '"B"'],
+                            ['C', '"C"'],
+                            ['D', '"D"'],
+                            ['E', '"E"']
+                        ]), 'PORT')
+                    this.appendValueInput('VALUE')
+                        .setCheck('Number')
+                        .appendField('hasta grados');
+                    this.setInputsInline(true);
+                    this.setPreviousStatement(true, null);
+                    this.setNextStatement(true, null);
+                    this.setColour('#CF63CF');
+                    this.setTooltip('Escribe un valor en el destino indicado');
+                }
+            };
+
+            Blockly.Python['robot_servo_simple'] = Blockly.Python['robot_servo'];
+
+
+            Blockly.Blocks['robot_config_puerto'] = {
+                init: function() {
+                    this.appendDummyInput()
+                        .appendField('configurar')
+                        .appendField(new Blockly.FieldDropdown([
+                            ['A', '"A"'],
+                            ['B', '"B"'],
+                            ['C', '"C"'],
+                            ['D', '"D"'],
+                            ['E', '"E"']
+                        ]), 'PORT')
+                        .appendField('como')
+                        .appendField(new Blockly.FieldDropdown([
+                            ['ADC', 'ADC'],
+                            ['Digital entrada', 'D_IN'],
+                            ['Digital salida', 'D_OUT'],
+                            ['PWM', 'PWM'],
+                            ['Servo', 'Servo']
+                        ]), 'TYPE');
+                    this.setPreviousStatement(true, null);
+                    this.setNextStatement(true, null);
+                    this.setColour('#FF6680');
+                    this.setTooltip('Configura el tipo de puerto modular');
+                }
+            };
+
+            Blockly.Python['robot_config_puerto'] = function(block) {
+                var port = block.getFieldValue('PORT');
+                var type = block.getFieldValue('TYPE');
+                return 'P_type(\'' + type + '\', ' + port + ')\n';
+            };
+
+            Blockly.Blocks['robot_girar'] = {
+    init: function() {
+        this.appendValueInput('VEL')
+            .setCheck('Number')
+            .appendField('girar con velocidad');
+        this.appendValueInput('ANGLE')
+            .setCheck('Number')
+            .appendField('hasta ángulo');
+        this.appendDummyInput()
+            .appendField(new Blockly.FieldDropdown([
+                ['sin inercia', 'True'],
+                ['con inercia', 'False']
+            ]), 'INERTIA');
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#4C97FF');
+        this.setTooltip('Gira el robot a la velocidad y ángulo indicados');
+    }
+};
+
+            Blockly.Python['robot_girar'] = function(block) {
+    var vel = Blockly.Python.valueToCode(block, 'VEL', Blockly.Python.ORDER_ATOMIC);
+    var angle = Blockly.Python.valueToCode(block, 'ANGLE', Blockly.Python.ORDER_ATOMIC);
+    var inertia = block.getFieldValue('INERTIA');
+    return 'await Turn_with_angle(' + vel + ', ' + angle + ', ' + inertia + ')\n';
+};
+
+            Blockly.Blocks['robot_aritmetica'] = {
+                init: function() {
+                    this.appendValueInput('A')
+                        .setCheck('Number');
+                    this.appendDummyInput()
+                        .appendField(new Blockly.FieldDropdown([
+                            ['+', 'ADD'],
+                            ['-', 'MINUS'],
+                            ['×', 'MULTIPLY'],
+                            ['÷', 'DIVIDE']
+                        ]), 'OP');
+                    this.appendValueInput('B')
+                        .setCheck('Number');
+                    this.setInputsInline(true);
+                    this.setOutput(true, 'Number');
+                    this.setColour('#59C059');
+                    this.setTooltip('Operación aritmética');
+                }
+            };
+
+Blockly.Python['robot_aritmetica'] = function(block) {
+    var a = Blockly.Python.valueToCode(block, 'A', Blockly.Python.ORDER_ATOMIC);
+    var b = Blockly.Python.valueToCode(block, 'B', Blockly.Python.ORDER_ATOMIC);
+    var op = block.getFieldValue('OP');
+    var ops = {'ADD': '+', 'MINUS': '-', 'MULTIPLY': '*', 'DIVIDE': '/'};
+
+
+
+    return ['(' + a + ' ' + ops[op] + ' ' + b + ')', Blockly.Python.ORDER_ATOMIC];
+};
+
+            Blockly.Blocks['robot_numero'] = {
+                init: function() {
+                    this.appendDummyInput()
+                        .appendField(new Blockly.FieldTextInput('0'), 'NUM');
+                    this.setOutput(true, 'Number');
+                    this.setColour('#59C059');
+                    this.setTooltip('Número o texto');
+                }
+            };
+
+           Blockly.Python['robot_numero'] = function(block) {
+    var num = block.getFieldValue('NUM');
+    if (isNaN(num) || num.trim() === '') {
+        return ["'" + num + "'", Blockly.Python.ORDER_ATOMIC];
+    }
+    return [num, Blockly.Python.ORDER_ATOMIC];
+};
+
+            function robotConditionSensorCall(conditionBlock) {
+                if (!conditionBlock) return '';
+                var sensorBlock = conditionBlock.getInputTargetBlock('A');
+                if (!sensorBlock) return '';
+                var sensor = Blockly.Python.valueToCode(conditionBlock, 'A', Blockly.Python.ORDER_ATOMIC);
+                if (sensor === 'Distance' || sensor === 'Button') return sensor + '()\n';
+                if (sensor && sensor.startsWith('P(')) return sensor + '\n';
+                return '';
+            }
+            var CONTROL_PLUS_SVG  = 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2015%2015%22%20width%3D%2215%22%20height%3D%2215%22%3E%3Ccircle%20cx%3D%227.5%22%20cy%3D%227.5%22%20r%3D%227%22%20fill%3D%22%23E08D00%22%2F%3E%3Cline%20x1%3D%227.5%22%20y1%3D%223%22%20x2%3D%227.5%22%20y2%3D%2212%22%20stroke%3D%22white%22%20stroke-width%3D%222%22%2F%3E%3Cline%20x1%3D%223%22%20y1%3D%227.5%22%20x2%3D%2212%22%20y2%3D%227.5%22%20stroke%3D%22white%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E';
+            var CONTROL_MINUS_SVG = 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2015%2015%22%20width%3D%2215%22%20height%3D%2215%22%3E%3Ccircle%20cx%3D%227.5%22%20cy%3D%227.5%22%20r%3D%227%22%20fill%3D%22%23888888%22%2F%3E%3Cline%20x1%3D%223%22%20y1%3D%227.5%22%20x2%3D%2212%22%20y2%3D%227.5%22%20stroke%3D%22white%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E';
+
+            Blockly.Blocks['robot_si'] = {
+                init: function() {
+                    this.elifCount_ = 0;
+                    this.appendValueInput('CONDITION')
+                        .setCheck('Boolean')
+                        .appendField('si');
+                    this.appendStatementInput('DO')
+                        .appendField('hacer')
+                        .appendField(new Blockly.FieldImage(CONTROL_PLUS_SVG, 15, 15, '+', this.addElif_.bind(this)))
+                        .appendField(new Blockly.FieldImage(CONTROL_MINUS_SVG, 15, 15, '-', this.removeElif_.bind(this)));
+                    this.setInputsInline(true);
+                    this.setPreviousStatement(true, null);
+                    this.setNextStatement(true, null);
+                    this.setColour('#FFAB19');
+                    this.setTooltip('Si la condición se cumple, ejecuta los bloques. Pulsa + para añadir ramas si no, si.');
+                },
+                addElif_: function() {
+                    var i = (this.elifCount_ || 0) + 1;
+                    this.elifCount_ = i;
+                    this.appendValueInput('IF' + i)
+                        .setCheck('Boolean')
+                        .appendField('si no, si');
+                    this.appendStatementInput('DO' + i)
+                        .appendField('hacer');
+                    this.render();
+                    if (typeof marcarProyectoModificado === 'function') {
+                        marcarProyectoModificado();
+                    }
+                },
+                removeElif_: function() {
+                    if (!this.elifCount_ || this.elifCount_ <= 0) return;
+                    var i = this.elifCount_;
+                    this.elifCount_--;
+                    var ifIn = this.getInput('IF' + i);
+                    var doIn = this.getInput('DO' + i);
+                    [ifIn, doIn].forEach(function(input) {
+                        var child = input && input.connection && input.connection.targetBlock();
+                        if (child) child.dispose(false);
+                    });
+                    this.removeInput('IF' + i);
+                    this.removeInput('DO' + i);
+                    this.render();
+                    if (typeof marcarProyectoModificado === 'function') {
+                        marcarProyectoModificado();
+                    }
+                },
+                mutationToDom: function() {
+                    var container = document.createElement('mutation');
+                    container.setAttribute('elif', this.elifCount_ || 0);
+                    return container;
+                },
+                domToMutation: function(xmlElement) {
+                    var count = parseInt(xmlElement.getAttribute('elif'), 10) || 0;
+                    for (var j = 1; j <= 50; j++) {
+                        if (this.getInput('IF' + j)) this.removeInput('IF' + j);
+                        if (this.getInput('DO' + j)) this.removeInput('DO' + j);
+                    }
+                    this.elifCount_ = count;
+                    for (var i = 1; i <= count; i++) {
+                        this.appendValueInput('IF' + i)
+                            .setCheck('Boolean')
+                            .appendField('si no, si');
+                        this.appendStatementInput('DO' + i)
+                            .appendField('hacer');
+                    }
+                },
+                saveExtraState: function() {
+                    if (!this.elifCount_) return null;
+                    return { elifCount: this.elifCount_ };
+                },
+                loadExtraState: function(state) {
+                    var count = (state && state.elifCount) || 0;
+                    for (var j = 1; j <= 50; j++) {
+                        if (this.getInput('IF' + j)) this.removeInput('IF' + j);
+                        if (this.getInput('DO' + j)) this.removeInput('DO' + j);
+                    }
+                    this.elifCount_ = count;
+                    for (var i = 1; i <= count; i++) {
+                        this.appendValueInput('IF' + i)
+                            .setCheck('Boolean')
+                            .appendField('si no, si');
+                        this.appendStatementInput('DO' + i)
+                            .appendField('hacer');
+                    }
+                }
+            };
+
+            Blockly.Python['robot_si'] = function(block) {
+                var condBlock = block.getInputTargetBlock('CONDITION');
+                var sensorCall = '';
+                if (condBlock) {
+                    var sensorBlock = condBlock.getInputTargetBlock('A');
+                    if (sensorBlock) {
+                        var sensorVal = Blockly.Python.valueToCode(condBlock, 'A', Blockly.Python.ORDER_ATOMIC);
+                        if (sensorVal === 'Distance' || sensorVal === 'Button') {
+                            sensorCall = sensorVal + '()\n';
+                        } else if (sensorVal.startsWith("P(")) {
+                            sensorCall = sensorVal + '\n';
+                        }
+                    }
+                }
+                var condition = Blockly.Python.valueToCode(block, 'CONDITION', Blockly.Python.ORDER_ATOMIC) || 'False';
+                var do_ = Blockly.Python.statementToCode(block, 'DO');
+                var code = sensorCall + 'if ' + condition + ':\n' + (do_ || '    pass\n');
+
+                var count = block.elifCount_ || 0;
+                for (var i = 1; i <= count; i++) {
+                    var elifCond = Blockly.Python.valueToCode(block, 'IF' + i, Blockly.Python.ORDER_ATOMIC) || 'False';
+                    var elifDo = Blockly.Python.statementToCode(block, 'DO' + i);
+                    code += 'elif ' + elifCond + ':\n' + (elifDo || '    pass\n');
+                }
+                return code;
+            };
+
+            Blockly.Blocks['robot_si_sino'] = {
+                init: function() {
+                    this.elifCount_ = 0;
+                    this.appendValueInput('CONDITION')
+                        .setCheck('Boolean')
+                        .appendField('si');
+                    this.appendStatementInput('DO')
+                        .appendField('hacer')
+                        .appendField(new Blockly.FieldImage(CONTROL_PLUS_SVG, 15, 15, '+', this.addElif_.bind(this)))
+                        .appendField(new Blockly.FieldImage(CONTROL_MINUS_SVG, 15, 15, '-', this.removeElif_.bind(this)));
+                    this.appendStatementInput('ELSE')
+                        .appendField('si no');
+                    this.setInputsInline(true);
+                    this.setPreviousStatement(true, null);
+                    this.setNextStatement(true, null);
+                    this.setColour('#FFAB19');
+                    this.setTooltip('Si la condición se cumple hacer, si no hacer otra cosa. Pulsa + para añadir ramas si no, si.');
+                },
+                addElif_: function() {
+                    var i = (this.elifCount_ || 0) + 1;
+                    this.elifCount_ = i;
+                    this.appendValueInput('IF' + i)
+                        .setCheck('Boolean')
+                        .appendField('si no, si');
+                    this.appendStatementInput('DO' + i)
+                        .appendField('hacer');
+                    var elseInput = this.getInput('ELSE');
+                    if (elseInput) {
+                        var elseIdx = this.inputList.indexOf(elseInput);
+                        if (elseIdx !== -1) {
+                            this.inputList.splice(elseIdx, 1);
+                            this.inputList.push(elseInput);
+                        }
+                    }
+                    this.render();
+                    if (typeof marcarProyectoModificado === 'function') {
+                        marcarProyectoModificado();
+                    }
+                },
+                removeElif_: function() {
+                    if (!this.elifCount_ || this.elifCount_ <= 0) return;
+                    var i = this.elifCount_;
+                    this.elifCount_--;
+                    var ifIn = this.getInput('IF' + i);
+                    var doIn = this.getInput('DO' + i);
+                    [ifIn, doIn].forEach(function(input) {
+                        var child = input && input.connection && input.connection.targetBlock();
+                        if (child) child.dispose(false);
+                    });
+                    this.removeInput('IF' + i);
+                    this.removeInput('DO' + i);
+                    this.render();
+                    if (typeof marcarProyectoModificado === 'function') {
+                        marcarProyectoModificado();
+                    }
+                },
+                mutationToDom: function() {
+                    var container = document.createElement('mutation');
+                    container.setAttribute('elif', this.elifCount_ || 0);
+                    return container;
+                },
+                domToMutation: function(xmlElement) {
+                    var count = parseInt(xmlElement.getAttribute('elif'), 10) || 0;
+                    for (var j = 1; j <= 50; j++) {
+                        if (this.getInput('IF' + j)) this.removeInput('IF' + j);
+                        if (this.getInput('DO' + j)) this.removeInput('DO' + j);
+                    }
+                    this.elifCount_ = count;
+                    for (var i = 1; i <= count; i++) {
+                        this.appendValueInput('IF' + i)
+                            .setCheck('Boolean')
+                            .appendField('si no, si');
+                        this.appendStatementInput('DO' + i)
+                            .appendField('hacer');
+                    }
+                    var elseInput = this.getInput('ELSE');
+                    if (elseInput) {
+                        var elseIdx = this.inputList.indexOf(elseInput);
+                        if (elseIdx !== -1) {
+                            this.inputList.splice(elseIdx, 1);
+                            this.inputList.push(elseInput);
+                        }
+                    }
+                },
+                saveExtraState: function() {
+                    if (!this.elifCount_) return null;
+                    return { elifCount: this.elifCount_ };
+                },
+                loadExtraState: function(state) {
+                    var count = (state && state.elifCount) || 0;
+                    for (var j = 1; j <= 50; j++) {
+                        if (this.getInput('IF' + j)) this.removeInput('IF' + j);
+                        if (this.getInput('DO' + j)) this.removeInput('DO' + j);
+                    }
+                    this.elifCount_ = count;
+                    for (var i = 1; i <= count; i++) {
+                        this.appendValueInput('IF' + i)
+                            .setCheck('Boolean')
+                            .appendField('si no, si');
+                        this.appendStatementInput('DO' + i)
+                            .appendField('hacer');
+                    }
+                    var elseInput = this.getInput('ELSE');
+                    if (elseInput) {
+                        var elseIdx = this.inputList.indexOf(elseInput);
+                        if (elseIdx !== -1) {
+                            this.inputList.splice(elseIdx, 1);
+                            this.inputList.push(elseInput);
+                        }
+                    }
+                }
+            };
+
+            Blockly.Python['robot_si_sino'] = function(block) {
+                var condBlock = block.getInputTargetBlock('CONDITION');
+                var sensorCall = '';
+                if (condBlock) {
+                    var sensorBlock = condBlock.getInputTargetBlock('A');
+                    if (sensorBlock) {
+                        var sensorVal = Blockly.Python.valueToCode(condBlock, 'A', Blockly.Python.ORDER_ATOMIC);
+                        if (sensorVal === 'Distance' || sensorVal === 'Button') {
+                            sensorCall = sensorVal + '()\n';
+                        } else if (sensorVal.startsWith("P(")) {
+                            sensorCall = sensorVal + '\n';
+                        }
+                    }
+                }
+                var condition = Blockly.Python.valueToCode(block, 'CONDITION', Blockly.Python.ORDER_ATOMIC) || 'False';
+                var do_ = Blockly.Python.statementToCode(block, 'DO');
+                var code = sensorCall + 'if ' + condition + ':\n' + (do_ || '    pass\n');
+
+                var count = block.elifCount_ || 0;
+                for (var i = 1; i <= count; i++) {
+                    var elifCond = Blockly.Python.valueToCode(block, 'IF' + i, Blockly.Python.ORDER_ATOMIC) || 'False';
+                    var elifDo = Blockly.Python.statementToCode(block, 'DO' + i);
+                    code += 'elif ' + elifCond + ':\n' + (elifDo || '    pass\n');
+                }
+                var else_ = Blockly.Python.statementToCode(block, 'ELSE');
+                code += 'else:\n' + (else_ || '    pass\n');
+                return code;
+            };
+
+            Blockly.Blocks['robot_comparar'] = {
+                init: function() {
+                    this.appendValueInput('A')
+                        .setCheck('Number');
+                    this.appendDummyInput()
+                        .appendField(new Blockly.FieldDropdown([
+                            ['=', '=='],
+                            ['≠', '!='],
+                            ['<', '<'],
+                            ['>', '>'],
+                            ['≤', '<='],
+                            ['≥', '>=']
+                        ]), 'OP');
+                    this.appendValueInput('B')
+                        .setCheck('Number');
+                    this.setInputsInline(true);
+                    this.setOutput(true, 'Boolean');
+                    this.setColour('#59C059');
+                    this.setTooltip('Compara dos valores');
+                }
+            };
+
+            Blockly.Python['robot_comparar'] = function(block) {
+                var a = Blockly.Python.valueToCode(block, 'A', Blockly.Python.ORDER_ATOMIC);
+                var b = Blockly.Python.valueToCode(block, 'B', Blockly.Python.ORDER_ATOMIC);
+                var op = block.getFieldValue('OP');
+                var sensors = ['Distance', 'Button'];
+                if (sensors.indexOf(a) !== -1) {
+                    a = 'Value';
+                } else if (a.startsWith("P(")) {
+                    a = 'Value';
+                }
+                return [a + ' ' + op + ' ' + b, Blockly.Python.ORDER_ATOMIC];
+            };
+            Blockly.Blocks['robot_repetir_siempre'] = {
+    init: function() {
+        this.appendDummyInput()
+            .appendField('repetir siempre');
+        this.appendStatementInput('DO');
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#FFAB19');
+        this.setTooltip('Repite los bloques indefinidamente');
+    }
+};
+
+Blockly.Python['robot_repetir_siempre'] = function(block) {
+    var do_ = Blockly.Python.statementToCode(block, 'DO');
+    return 'while True:\n' + (do_ || '    await uasyncio.sleep_ms(0)\n');
+};
+
+Blockly.Blocks['robot_repetir_veces'] = {
+    init: function() {
+        this.appendValueInput('TIMES')
+            .setCheck('Number')
+            .appendField('repetir');
+        this.appendDummyInput()
+            .appendField('veces');
+        this.appendStatementInput('DO');
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#FFAB19');
+        this.setTooltip('Repite los bloques el número de veces indicado');
+    }
+};
+
+Blockly.Python['robot_repetir_veces'] = function(block) {
+    var times = Blockly.Python.valueToCode(block, 'TIMES', Blockly.Python.ORDER_ATOMIC);
+    var do_ = Blockly.Python.statementToCode(block, 'DO');
+    return 'for i in range(' + times + '):\n' + (do_ || '    await uasyncio.sleep_ms(0)\n');
+};
+Blockly.Blocks['robot_repetir_hasta'] = {
+    init: function() {
+        this.appendValueInput('CONDITION')
+            .setCheck('Boolean')
+            .appendField('repetir hasta que');
+        this.appendStatementInput('DO');
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#FFAB19');
+        this.setTooltip('Repite los bloques hasta que la condici�n se cumpla');
+    }
+};
+Blockly.Python['robot_repetir_hasta'] = function(block) {
+    var conditionBlock = block.getInputTargetBlock('CONDITION');
+    var condition = Blockly.Python.valueToCode(block, 'CONDITION', Blockly.Python.ORDER_ATOMIC) || 'False';
+    var sensorCall = robotConditionSensorCall(conditionBlock);
+    var do_ = Blockly.Python.statementToCode(block, 'DO');
+    return sensorCall + 'while not ' + condition + ':\n' +
+        (do_ || '    await uasyncio.sleep_ms(0)\n') +
+        (sensorCall ? Blockly.Python.prefixLines(sensorCall, '    ') : '');
+};
+Blockly.Blocks['robot_break'] = {
+    init: function() {
+        this.appendDummyInput()
+            .appendField('interrumpir bucle');
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#FFAB19');
+        this.setTooltip('Sale inmediatamente del bucle actual (repetir o mientras)');
+    }
+};
+
+Blockly.Python['robot_break'] = function(block) {
+    return 'break\n';
+};
+
+Blockly.Blocks['robot_mientras'] = {
+    init: function() {
+        this.appendValueInput('CONDITION')
+            .setCheck('Boolean')
+            .appendField('mientras que');
+        this.appendStatementInput('DO');
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#FFAB19');
+        this.setTooltip('Repite los bloques hasta que el sensor cumpla la condición');
+    }
+};
+
+Blockly.Python['robot_mientras'] = function(block) {
+    var conditionBlock = block.getInputTargetBlock('CONDITION');
+    var condition = Blockly.Python.valueToCode(block, 'CONDITION', Blockly.Python.ORDER_ATOMIC) || 'False';
+    var sensorCall = robotConditionSensorCall(conditionBlock);
+    var do_ = Blockly.Python.statementToCode(block, 'DO');
+    return sensorCall + 'while ' + condition + ':\n' +
+        (do_ || '    await uasyncio.sleep_ms(0)\n') +
+        (sensorCall ? Blockly.Python.prefixLines(sensorCall, '    ') : '');
+};
+
+            // ================= BLOQUES DE CRONÓMETRO Y MATEMÁTICAS =================
+            Blockly.Blocks['robot_reset_timer'] = {
+                init: function() {
+                    this.appendDummyInput()
+                        .appendField('reiniciar cronómetro');
+                    this.setPreviousStatement(true, null);
+                    this.setNextStatement(true, null);
+                    this.setColour('#5CB1D6');
+                    this.setTooltip('Pone a cero el cronómetro interno');
+                }
+            };
+
+            Blockly.Python['robot_reset_timer'] = function(block) {
+                return '_tiempo_inicio_cronometro = time.ticks_ms()\n';
+            };
+
+            Blockly.Blocks['robot_timer_value'] = {
+                init: function() {
+                    this.appendDummyInput()
+                        .appendField('tiempo en')
+                        .appendField(new Blockly.FieldDropdown([
+                            ['segundos', 'SEC'],
+                            ['milisegundos', 'MS']
+                        ]), 'UNIT');
+                    this.setOutput(true, 'Number');
+                    this.setColour('#5CB1D6');
+                    this.setTooltip('Devuelve el tiempo transcurrido desde el inicio o último reinicio del cronómetro');
+                }
+            };
+
+            Blockly.Python['robot_timer_value'] = function(block) {
+                var unit = block.getFieldValue('UNIT');
+                if (unit === 'MS') {
+                    return ['time.ticks_diff(time.ticks_ms(), _tiempo_inicio_cronometro)', Blockly.Python.ORDER_ATOMIC];
+                }
+                return ['round(time.ticks_diff(time.ticks_ms(), _tiempo_inicio_cronometro) / 1000, 2)', Blockly.Python.ORDER_ATOMIC];
+            };
+
+            Blockly.Blocks['robot_random_int'] = {
+                init: function() {
+                    this.appendValueInput('FROM')
+                        .setCheck('Number')
+                        .appendField('número aleatorio entre');
+                    this.appendValueInput('TO')
+                        .setCheck('Number')
+                        .appendField('y');
+                    this.setInputsInline(true);
+                    this.setOutput(true, 'Number');
+                    this.setColour('#59C059');
+                    this.setTooltip('Devuelve un número entero aleatorio comprendido entre los dos valores');
+                }
+            };
+
+            Blockly.Python['robot_random_int'] = function(block) {
+                var from = Blockly.Python.valueToCode(block, 'FROM', Blockly.Python.ORDER_ATOMIC) || '1';
+                var to = Blockly.Python.valueToCode(block, 'TO', Blockly.Python.ORDER_ATOMIC) || '10';
+                return ['urandom.randint(int(' + from + '), int(' + to + '))', Blockly.Python.ORDER_ATOMIC];
+            };
+
+            Blockly.Blocks['robot_math_single'] = {
+                init: function() {
+                    this.appendValueInput('NUM')
+                        .setCheck('Number')
+                        .appendField(new Blockly.FieldDropdown([
+                            ['valor absoluto', 'ABS'],
+                            ['raíz cuadrada', 'ROOT'],
+                            ['cambiar signo (-)', 'NEG']
+                        ]), 'OP')
+                        .appendField('de');
+                    this.setInputsInline(true);
+                    this.setOutput(true, 'Number');
+                    this.setColour('#59C059');
+                    this.setTooltip('Aplica una función matemática');
+                }
+            };
+
+            Blockly.Python['robot_math_single'] = function(block) {
+                var op = block.getFieldValue('OP');
+                var num = Blockly.Python.valueToCode(block, 'NUM', Blockly.Python.ORDER_ATOMIC) || '0';
+                if (op === 'ABS') return ['abs(' + num + ')', Blockly.Python.ORDER_ATOMIC];
+                if (op === 'ROOT') return ['(' + num + ' ** 0.5)', Blockly.Python.ORDER_ATOMIC];
+                if (op === 'NEG') return ['(-' + num + ')', Blockly.Python.ORDER_ATOMIC];
+                return [num, Blockly.Python.ORDER_ATOMIC];
+            };
+
+            Blockly.Blocks['robot_math_round'] = {
+                init: function() {
+                    this.appendValueInput('NUM')
+                        .setCheck('Number')
+                        .appendField('redondear');
+                    this.setInputsInline(true);
+                    this.setOutput(true, 'Number');
+                    this.setColour('#59C059');
+                    this.setTooltip('Redondea un número con decimales al entero más cercano');
+                }
+            };
+
+            Blockly.Python['robot_math_round'] = function(block) {
+                var num = Blockly.Python.valueToCode(block, 'NUM', Blockly.Python.ORDER_ATOMIC) || '0';
+                return ['round(' + num + ')', Blockly.Python.ORDER_ATOMIC];
+            };
+
+
+            // SVG icons for crear diccionario buttons
+            var DICT_PLUS_SVG  = 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2015%2015%22%20width%3D%2215%22%20height%3D%2215%22%3E%3Ccircle%20cx%3D%227.5%22%20cy%3D%227.5%22%20r%3D%227%22%20fill%3D%22%2326A69A%22%2F%3E%3Cline%20x1%3D%227.5%22%20y1%3D%223%22%20x2%3D%227.5%22%20y2%3D%2212%22%20stroke%3D%22white%22%20stroke-width%3D%222%22%2F%3E%3Cline%20x1%3D%223%22%20y1%3D%227.5%22%20x2%3D%2212%22%20y2%3D%227.5%22%20stroke%3D%22white%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E';
+            var DICT_MINUS_SVG = 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2015%2015%22%20width%3D%2215%22%20height%3D%2215%22%3E%3Ccircle%20cx%3D%227.5%22%20cy%3D%227.5%22%20r%3D%227%22%20fill%3D%22%23888888%22%2F%3E%3Cline%20x1%3D%223%22%20y1%3D%227.5%22%20x2%3D%2212%22%20y2%3D%227.5%22%20stroke%3D%22white%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E';
+
+            // ================= GESTIÓN Y BLOQUES DE DICCIONARIOS =================
+
+            // Array global de diccionarios
+            var diccionarios = [];
+
+            // Opciones para desplegables de diccionarios
+            function obtenerOpcionesDiccionarios() {
+                return diccionarios.length > 0
+                    ? diccionarios.map(function(d) { return [d, d]; })
+                    : [['(ninguno)', ' ']];
+            }
+
+            // Función para actualizar los desplegables de todos los bloques de diccionarios
+            function actualizarDiccionarios() {
+                var opciones = obtenerOpcionesDiccionarios();
+
+                if (typeof workspace !== 'undefined' && workspace) {
+                    workspace.getAllBlocks().forEach(function(block) {
+                        if (block.type && block.type.indexOf('robot_dict_') === 0) {
+                            ['DICT', 'DICT_NAME', 'DEST', 'SRC'].forEach(function(fieldName) {
+                                var field = block.getField(fieldName);
+                                if (field) {
+                                    var valorActual = field.getValue();
+                                    field.menuGenerator_ = opciones;
+                                    if (diccionarios.indexOf(valorActual) === -1 && diccionarios.length > 0) {
+                                        field.setValue(diccionarios[0]);
+                                    }
+                                }
+                            });
+                        }
+                    });
+                }
+            }
+
+            // Función para crear nuevo diccionario
+            async function nuevoDiccionario() {
+                var nombre = await pedirTexto('Nombre del diccionario:');
+                if (!nombre || nombre.trim() === '') return;
+                nombre = nombre.trim();
+                if (!esNombrePythonValido(nombre)) {
+                    await mostrarAviso('Nombre inválido: debe empezar por letra o guión bajo y contener solo letras, números o guiones bajos.');
+                    return;
+                }
+                if (diccionarios.indexOf(nombre) !== -1 || variables.indexOf(nombre) !== -1 || (typeof listas !== 'undefined' && listas.indexOf(nombre) !== -1)) {
+                    await mostrarAviso('Ya existe una variable, lista o diccionario con ese nombre.');
+                    return;
+                }
+                diccionarios.push(nombre);
+                marcarProyectoModificado();
+                actualizarDiccionarios();
+                actualizarListaDiccionariosUI();
+            }
+
+            // Función para actualizar la UI de los diccionarios
+            function actualizarListaDiccionariosUI() {
+                var cont = document.getElementById('lista-diccionarios');
+                if (!cont) return;
+                cont.innerHTML = '';
+                diccionarios.forEach(function(d) {
+                    cont.appendChild(crearTagItem(d, '#26A69A', function() { eliminarDiccionario(d); }));
+                });
+            }
+
+            // Función para eliminar diccionario
+            function eliminarDiccionario(nombre) {
+                diccionarios = diccionarios.filter(function(d) { return d !== nombre; });
+                marcarProyectoModificado();
+
+                // Eliminar bloques que usan el diccionario borrado
+                if (typeof workspace !== 'undefined' && workspace) {
+                    workspace.getAllBlocks().forEach(function(block) {
+                        if (block.type && block.type.indexOf('robot_dict_') === 0) {
+                            var fDict = block.getField('DICT');
+                            var fName = block.getField('DICT_NAME');
+                            var fDest = block.getField('DEST');
+                            var fSrc = block.getField('SRC');
+                            if ((fDict && fDict.getValue() === nombre) ||
+                                (fName && fName.getValue() === nombre) ||
+                                (fDest && fDest.getValue() === nombre) ||
+                                (fSrc && fSrc.getValue() === nombre)) {
+                                block.dispose();
+                            }
+                        }
+                    });
+                }
+
+                actualizarDiccionarios();
+                actualizarListaDiccionariosUI();
+            }
+
+            // Reporter de diccionario: (mi_diccionario)
+            Blockly.Blocks['robot_dict_leer'] = {
+                init: function() {
+                    this.appendDummyInput()
+                        .appendField(new Blockly.FieldDropdown(obtenerOpcionesDiccionarios), 'DICT_NAME');
+                    this.setOutput(true, null);
+                    this.setColour('#26A69A');
+                    this.setTooltip('Lee el diccionario');
+                }
+            };
+
+            Blockly.Python['robot_dict_leer'] = function(block) {
+                var dictName = block.getFieldValue('DICT_NAME') || block.getFieldValue('DICT');
+                if (!dictName || dictName.trim() === '') {
+                    dictName = (typeof diccionarios !== 'undefined' && diccionarios.length > 0) ? diccionarios[0] : 'dict';
+                }
+                return [dictName, Blockly.Python.ORDER_ATOMIC];
+            };
+
+            Blockly.Blocks['robot_dict_create_empty'] = {
+                init: function() {
+                    this.appendDummyInput()
+                        .appendField('crear diccionario vacío');
+                    this.setOutput(true, null);
+                    this.setColour('#26A69A');
+                    this.setTooltip('Crea un nuevo diccionario vacío {}');
+                }
+            };
+
+            Blockly.Python['robot_dict_create_empty'] = function(block) {
+                return ['{}', Blockly.Python.ORDER_ATOMIC];
+            };
+
+            Blockly.Blocks['robot_dict_create_with'] = {
+                init: function() {
+                    this.itemCount_ = 2;
+                    this.setOutput(true, null);
+                    this.setColour('#26A69A');
+                    this.setTooltip('Crea un diccionario. Pulsa + para agregar claves, - para eliminar la ultima.');
+                    this.appendDummyInput('HEADER')
+                        .appendField('crear diccionario:')
+                        .appendField(new Blockly.FieldImage(DICT_PLUS_SVG, 15, 15, '+', this.addPair_.bind(this)))
+                        .appendField(new Blockly.FieldImage(DICT_MINUS_SVG, 15, 15, '-', this.removePair_.bind(this)));
+                    for (var i = 0; i < 2; i++) {
+                        this.appendValueInput('KEY' + i).appendField('clave ' + (i + 1));
+                        this.appendValueInput('VAL' + i).appendField('valor ' + (i + 1));
+                    }
+                },
+                addPair_: function() {
+                    var i = this.itemCount_;
+                    this.itemCount_++;
+                    this.appendValueInput('KEY' + i).appendField('clave ' + (i + 1));
+                    this.appendValueInput('VAL' + i).appendField('valor ' + (i + 1));
+                },
+                removePair_: function() {
+                    if (this.itemCount_ <= 1) return;
+                    this.itemCount_--;
+                    var i = this.itemCount_;
+                    var keyIn = this.getInput('KEY' + i);
+                    var valIn = this.getInput('VAL' + i);
+                    [keyIn, valIn].forEach(function(input) {
+                        var child = input && input.connection && input.connection.targetBlock();
+                        if (child) child.dispose(false);
+                    });
+                    this.removeInput('KEY' + i);
+                    this.removeInput('VAL' + i);
+                },
+                mutationToDom: function() {
+                    var container = document.createElement('mutation');
+                    container.setAttribute('items', this.itemCount_);
+                    return container;
+                },
+                domToMutation: function(xmlElement) {
+                    var count = parseInt(xmlElement.getAttribute('items'), 10) || 2;
+                    for (var j = 0; j < 20; j++) {
+                        if (this.getInput('KEY' + j)) this.removeInput('KEY' + j);
+                        if (this.getInput('VAL' + j)) this.removeInput('VAL' + j);
+                    }
+                    this.itemCount_ = count;
+                    for (var i = 0; i < count; i++) {
+                        this.appendValueInput('KEY' + i).appendField('clave ' + (i + 1));
+                        this.appendValueInput('VAL' + i).appendField('valor ' + (i + 1));
+                    }
+                }
+            };
+
+            Blockly.Python['robot_dict_create_with'] = function(block) {
+                var pairs = [];
+                for (var i = 0; i < block.itemCount_; i++) {
+                    var key = Blockly.Python.valueToCode(block, 'KEY' + i, Blockly.Python.ORDER_ATOMIC) || "''";
+                    var val = Blockly.Python.valueToCode(block, 'VAL' + i, Blockly.Python.ORDER_ATOMIC) || 'None';
+                    pairs.push(key + ': ' + val);
+                }
+                return ['{' + pairs.join(', ') + '}', Blockly.Python.ORDER_ATOMIC];
+            };
+
+            function obtenerCodigoDiccionario(block, fieldOrInputName) {
+                var name = fieldOrInputName || 'DICT';
+                var field = block.getField(name);
+                if (field) {
+                    var val = field.getValue();
+                    if (val && val.trim() !== '') return val.trim();
+                }
+                var code = Blockly.Python.valueToCode(block, name, Blockly.Python.ORDER_ATOMIC);
+                if (code && code.trim() !== '') return code.trim();
+                return (typeof diccionarios !== 'undefined' && diccionarios.length > 0) ? diccionarios[0] : 'dict';
+            }
+
+            Blockly.Blocks['robot_dict_update'] = {
+                init: function() {
+                    this.appendDummyInput()
+                        .appendField('en diccionario')
+                        .appendField(new Blockly.FieldDropdown(obtenerOpcionesDiccionarios), 'DEST')
+                        .appendField('añadir todas las claves de')
+                        .appendField(new Blockly.FieldDropdown(obtenerOpcionesDiccionarios), 'SRC');
+                    this.setInputsInline(true);
+                    this.setPreviousStatement(true, null);
+                    this.setNextStatement(true, null);
+                    this.setColour('#26A69A');
+                    this.setTooltip('Copia todas las claves y valores de un diccionario a otro');
+                }
+            };
+
+            Blockly.Python['robot_dict_update'] = function(block) {
+                var dest = obtenerCodigoDiccionario(block, 'DEST');
+                var src = obtenerCodigoDiccionario(block, 'SRC');
+                return dest + '.update(' + src + ')\n';
+            };
+
+            Blockly.Blocks['robot_dict_set'] = {
+                init: function() {
+                    this.appendDummyInput()
+                        .appendField('en diccionario')
+                        .appendField(new Blockly.FieldDropdown(obtenerOpcionesDiccionarios), 'DICT');
+                    this.appendValueInput('KEY')
+                        .appendField('asignar clave');
+                    this.appendValueInput('VAL')
+                        .appendField('a');
+                    this.setInputsInline(true);
+                    this.setPreviousStatement(true, null);
+                    this.setNextStatement(true, null);
+                    this.setColour('#26A69A');
+                    this.setTooltip('Guarda un valor asociado a una clave en el diccionario');
+                }
+            };
+
+            Blockly.Python['robot_dict_set'] = function(block) {
+                var dict = obtenerCodigoDiccionario(block, 'DICT');
+                var key = Blockly.Python.valueToCode(block, 'KEY', Blockly.Python.ORDER_ATOMIC) || "''";
+                var val = Blockly.Python.valueToCode(block, 'VAL', Blockly.Python.ORDER_ATOMIC) || 'None';
+                return dict + '[' + key + '] = ' + val + '\n';
+            };
+
+            Blockly.Blocks['robot_dict_get'] = {
+                init: function() {
+                    this.appendDummyInput()
+                        .appendField('en diccionario')
+                        .appendField(new Blockly.FieldDropdown(obtenerOpcionesDiccionarios), 'DICT');
+                    this.appendValueInput('KEY')
+                        .appendField('obtener clave');
+                    this.setInputsInline(true);
+                    this.setOutput(true, null);
+                    this.setColour('#26A69A');
+                    this.setTooltip('Obtiene el valor correspondiente a una clave en el diccionario');
+                }
+            };
+
+            Blockly.Python['robot_dict_get'] = function(block) {
+                var dict = obtenerCodigoDiccionario(block, 'DICT');
+                var key = Blockly.Python.valueToCode(block, 'KEY', Blockly.Python.ORDER_ATOMIC) || "''";
+                return [dict + '.get(' + key + ')', Blockly.Python.ORDER_ATOMIC];
+            };
+
+            Blockly.Blocks['robot_dict_get_default'] = {
+                init: function() {
+                    this.appendDummyInput()
+                        .appendField('en diccionario')
+                        .appendField(new Blockly.FieldDropdown(obtenerOpcionesDiccionarios), 'DICT');
+                    this.appendValueInput('KEY')
+                        .appendField('obtener clave');
+                    this.appendValueInput('DEFAULT')
+                        .appendField('si no existe');
+                    this.setInputsInline(true);
+                    this.setOutput(true, null);
+                    this.setColour('#26A69A');
+                    this.setTooltip('Obtiene el valor de la clave o devuelve el valor por defecto si no existe');
+                }
+            };
+
+            Blockly.Python['robot_dict_get_default'] = function(block) {
+                var dict = obtenerCodigoDiccionario(block, 'DICT');
+                var key = Blockly.Python.valueToCode(block, 'KEY', Blockly.Python.ORDER_ATOMIC) || "''";
+                var defVal = Blockly.Python.valueToCode(block, 'DEFAULT', Blockly.Python.ORDER_ATOMIC) || 'None';
+                return [dict + '.get(' + key + ', ' + defVal + ')', Blockly.Python.ORDER_ATOMIC];
+            };
+
+            Blockly.Blocks['robot_dict_has_key'] = {
+                init: function() {
+                    this.appendValueInput('KEY')
+                        .appendField('¿clave');
+                    this.appendDummyInput()
+                        .appendField('está en')
+                        .appendField(new Blockly.FieldDropdown(obtenerOpcionesDiccionarios), 'DICT')
+                        .appendField('?');
+                    this.setInputsInline(true);
+                    this.setOutput(true, 'Boolean');
+                    this.setColour('#26A69A');
+                    this.setTooltip('Comprueba si la clave existe en el diccionario');
+                }
+            };
+
+            Blockly.Python['robot_dict_has_key'] = function(block) {
+                var key = Blockly.Python.valueToCode(block, 'KEY', Blockly.Python.ORDER_ATOMIC) || "''";
+                var dict = obtenerCodigoDiccionario(block, 'DICT');
+                return ['(' + key + ' in ' + dict + ')', Blockly.Python.ORDER_RELATIONAL];
+            };
+
+            Blockly.Blocks['robot_dict_remove'] = {
+                init: function() {
+                    this.appendDummyInput()
+                        .appendField('en diccionario')
+                        .appendField(new Blockly.FieldDropdown(obtenerOpcionesDiccionarios), 'DICT');
+                    this.appendValueInput('KEY')
+                        .appendField('eliminar clave');
+                    this.setInputsInline(true);
+                    this.setPreviousStatement(true, null);
+                    this.setNextStatement(true, null);
+                    this.setColour('#26A69A');
+                    this.setTooltip('Elimina una clave del diccionario de forma segura');
+                }
+            };
+
+            Blockly.Python['robot_dict_remove'] = function(block) {
+                var dict = obtenerCodigoDiccionario(block, 'DICT');
+                var key = Blockly.Python.valueToCode(block, 'KEY', Blockly.Python.ORDER_ATOMIC) || "''";
+                return dict + '.pop(' + key + ', None)\n';
+            };
+
+            Blockly.Blocks['robot_dict_keys'] = {
+                init: function() {
+                    this.appendDummyInput()
+                        .appendField('obtener lista de claves de')
+                        .appendField(new Blockly.FieldDropdown(obtenerOpcionesDiccionarios), 'DICT');
+                    this.setInputsInline(true);
+                    this.setOutput(true, null);
+                    this.setColour('#26A69A');
+                    this.setTooltip('Devuelve una lista con todas las claves del diccionario');
+                }
+            };
+
+            Blockly.Python['robot_dict_keys'] = function(block) {
+                var dict = obtenerCodigoDiccionario(block, 'DICT');
+                return ['list(' + dict + '.keys())', Blockly.Python.ORDER_ATOMIC];
+            };
+
+            Blockly.Blocks['robot_dict_values'] = {
+                init: function() {
+                    this.appendDummyInput()
+                        .appendField('obtener lista de valores de')
+                        .appendField(new Blockly.FieldDropdown(obtenerOpcionesDiccionarios), 'DICT');
+                    this.setInputsInline(true);
+                    this.setOutput(true, null);
+                    this.setColour('#26A69A');
+                    this.setTooltip('Devuelve una lista con todos los valores almacenados en el diccionario');
+                }
+            };
+
+            Blockly.Python['robot_dict_values'] = function(block) {
+                var dict = obtenerCodigoDiccionario(block, 'DICT');
+                return ['list(' + dict + '.values())', Blockly.Python.ORDER_ATOMIC];
+            };
+
+            Blockly.Blocks['robot_dict_size'] = {
+                init: function() {
+                    this.appendDummyInput()
+                        .appendField('número de elementos en')
+                        .appendField(new Blockly.FieldDropdown(obtenerOpcionesDiccionarios), 'DICT');
+                    this.setInputsInline(true);
+                    this.setOutput(true, 'Number');
+                    this.setColour('#26A69A');
+                    this.setTooltip('Devuelve la cantidad de pares clave-valor que contiene el diccionario');
+                }
+            };
+
+            Blockly.Python['robot_dict_size'] = function(block) {
+                var dict = obtenerCodigoDiccionario(block, 'DICT');
+                return ['len(' + dict + ')', Blockly.Python.ORDER_ATOMIC];
+            };
+
+            Blockly.Blocks['robot_dict_clear'] = {
+                init: function() {
+                    this.appendDummyInput()
+                        .appendField('vaciar diccionario')
+                        .appendField(new Blockly.FieldDropdown(obtenerOpcionesDiccionarios), 'DICT');
+                    this.setInputsInline(true);
+                    this.setPreviousStatement(true, null);
+                    this.setNextStatement(true, null);
+                    this.setColour('#26A69A');
+                    this.setTooltip('Elimina todos los elementos del diccionario');
+                }
+            };
+
+            Blockly.Python['robot_dict_clear'] = function(block) {
+                var dict = obtenerCodigoDiccionario(block, 'DICT');
+                return dict + '.clear()\n';
+            };
+
+// Asignar diccionario: asignar [diccionario v] = (valor)
+Blockly.Blocks['robot_dict_asignar'] = {
+    init: function() {
+        this.appendValueInput('VALUE')
+            .appendField('asignar')
+            .appendField(new Blockly.FieldDropdown(obtenerOpcionesDiccionarios), 'DICT')
+            .appendField('=');
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#26A69A');
+        this.setTooltip('Asigna un diccionario (por ejemplo, uno nuevo) al diccionario elegido');
+    }
+};
+
+Blockly.Python['robot_dict_asignar'] = function(block) {
+    var dict = obtenerCodigoDiccionario(block, 'DICT');
+    var value = Blockly.Python.valueToCode(block, 'VALUE', Blockly.Python.ORDER_ATOMIC) || '{}';
+    return dict + ' = ' + value + '\n';
+};
+
+// Array global de variables
+var variables = [];
+
+// Función para actualizar los desplegables de todos los bloques de variables
+function actualizarVariables() {
+    var opciones = variables.length > 0
+        ? variables.map(function(v) { return [v, v]; })
+        : [['(ninguna)', ' ']];
+
+    workspace.getAllBlocks().forEach(function(block) {
+        if (block.type === 'robot_var_asignar' || block.type === 'robot_var_leer') {
+            var field = block.getField('VAR');
+            if (field) {
+                var valorActual = field.getValue();
+                field.menuGenerator_ = opciones;
+                if (variables.indexOf(valorActual) === -1 && variables.length > 0) {
+                    field.setValue(variables[0]);
+                }
+            }
+        }
+    });
+}
+
+// Función para crear nueva variable
+async function nuevaVariable() {
+    var nombre = await pedirTexto('Nombre de la variable:');
+    if (!nombre || nombre.trim() === '') return;
+    nombre = nombre.trim();
+    if (!esNombrePythonValido(nombre)) {
+        await mostrarAviso('Nombre inválido: debe empezar por letra o guión bajo y contener solo letras, números o guiones bajos.');
+        return;
+    }
+    if (variables.indexOf(nombre) !== -1 || (typeof listas !== 'undefined' && listas.indexOf(nombre) !== -1) || (typeof diccionarios !== 'undefined' && diccionarios.indexOf(nombre) !== -1)) {
+        await mostrarAviso('Ya existe una variable, lista o diccionario con ese nombre.');
+        return;
+    }
+    variables.push(nombre);
+    marcarProyectoModificado();
+    actualizarVariables();
+    actualizarListaVariablesUI();
+}
+
+// Función para eliminar variable
+function actualizarListaVariablesUI() {
+    var lista = document.getElementById('lista-variables');
+    lista.innerHTML = '';
+    variables.forEach(function(v) {
+        lista.appendChild(crearTagItem(v, '#FF8C1A', function() { eliminarVariable(v); }));
+    });
+}
+
+function eliminarVariable(nombre) {
+    variables = variables.filter(function(v) { return v !== nombre; });
+    marcarProyectoModificado();
+    
+    // eliminar bloques que usan la variable borrada
+    workspace.getAllBlocks().forEach(function(block) {
+        if (block.type === 'robot_var_asignar' || block.type === 'robot_var_leer') {
+            var field = block.getField('VAR');
+            if (field && field.getValue() === nombre) {
+                block.dispose();
+            }
+        }
+    });
+
+    actualizarVariables();
+    actualizarListaVariablesUI();
+}
+
+Blockly.Blocks['robot_var_asignar'] = {
+    init: function() {
+        this.appendValueInput('VALUE')
+            .appendField('asignar')
+            .appendField(new Blockly.FieldDropdown(function() {
+                return variables.length > 0
+                    ? variables.map(function(v) { return [v, v]; })
+                    : [['(ninguna)', ' ']];
+            }), 'VAR')
+            .appendField('=');
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#FF8C1A');
+        this.setTooltip('Asigna un valor a la variable');
+    }
+};
+
+Blockly.Python['robot_var_asignar'] = function(block) {
+    var varName = block.getFieldValue('VAR');
+    var valueBlock = block.getInputTargetBlock('VALUE');
+    var value = Blockly.Python.valueToCode(block, 'VALUE', Blockly.Python.ORDER_ATOMIC);
+
+    var prefix = '';
+
+    function detectarSensor(innerBlock, inputName) {
+        if (!innerBlock) return null;
+        var val = Blockly.Python.valueToCode(innerBlock, inputName, Blockly.Python.ORDER_ATOMIC);
+        if (val === 'Distance' || val === 'Button' || val === 'Gyroscope') {
+            return val + '()\n';
+        } else if (val.startsWith("P(")) {
+            return val + '\n';
+        }
+        return null;
+    }
+
+    if (valueBlock && valueBlock.type === 'robot_map') {
+        var p = detectarSensor(valueBlock, 'VALUE');
+        if (p) prefix = p;
+    } else if (valueBlock && valueBlock.type === 'robot_aritmetica') {
+        var pA = detectarSensor(valueBlock, 'A');
+        var pB = detectarSensor(valueBlock, 'B');
+        if (pA) prefix = pA;
+        if (pB) prefix = pB;
+    }
+
+    return prefix + varName + ' = ' + value + '\n';
+};
+
+Blockly.Blocks['robot_var_leer'] = {
+    init: function() {
+        this.appendDummyInput()
+            .appendField(new Blockly.FieldDropdown(function() {
+                return variables.length > 0
+                    ? variables.map(function(v) { return [v, v]; })
+                    : [['(ninguna)', ' ']];
+            }), 'VAR');
+        this.setOutput(true, null);
+        this.setColour('#FF8C1A');
+        this.setTooltip('Lee el valor de la variable');
+    }
+};
+
+Blockly.Python['robot_var_leer'] = function(block) {
+    var varName = block.getFieldValue('VAR');
+    return [varName, Blockly.Python.ORDER_ATOMIC];
+};
+
+// ================= GESTIÓN Y BLOQUES DE LISTAS (TIPO SCRATCH) =================
+
+// Array global de listas
+var listas = [];
+
+// Función para actualizar los desplegables de todos los bloques de listas
+function actualizarListas() {
+    var opciones = listas.length > 0
+        ? listas.map(function(l) { return [l, l]; })
+        : [['(ninguna)', ' ']];
+
+    if (typeof workspace !== 'undefined' && workspace) {
+        workspace.getAllBlocks().forEach(function(block) {
+            if (block.type && block.type.indexOf('robot_lista_') === 0) {
+                var field = block.getField('LIST');
+                if (field) {
+                    var valorActual = field.getValue();
+                    field.menuGenerator_ = opciones;
+                    if (listas.indexOf(valorActual) === -1 && listas.length > 0) {
+                        field.setValue(listas[0]);
+                    }
+                }
+            }
+        });
+    }
+}
+
+// Función para crear nueva lista
+async function nuevaLista() {
+    var nombre = await pedirTexto('Nombre de la lista:');
+    if (!nombre || nombre.trim() === '') return;
+    nombre = nombre.trim();
+    if (!esNombrePythonValido(nombre)) {
+        await mostrarAviso('Nombre inválido: debe empezar por letra o guión bajo y contener solo letras, números o guiones bajos.');
+        return;
+    }
+    if (listas.indexOf(nombre) !== -1 || variables.indexOf(nombre) !== -1 || (typeof diccionarios !== 'undefined' && diccionarios.indexOf(nombre) !== -1)) {
+        await mostrarAviso('Ya existe una variable, lista o diccionario con ese nombre.');
+        return;
+    }
+    listas.push(nombre);
+    marcarProyectoModificado();
+    actualizarListas();
+    actualizarListaListasUI();
+}
+
+// Función para actualizar la UI de las listas
+function actualizarListaListasUI() {
+    var cont = document.getElementById('lista-listas');
+    if (!cont) return;
+    cont.innerHTML = '';
+    listas.forEach(function(l) {
+        cont.appendChild(crearTagItem(l, '#FF661A', function() { eliminarLista(l); }));
+    });
+}
+
+// Función para eliminar lista
+function eliminarLista(nombre) {
+    listas = listas.filter(function(l) { return l !== nombre; });
+    marcarProyectoModificado();
+
+    // Eliminar bloques que usan la lista borrada
+    if (typeof workspace !== 'undefined' && workspace) {
+        workspace.getAllBlocks().forEach(function(block) {
+            if (block.type && block.type.indexOf('robot_lista_') === 0) {
+                var field = block.getField('LIST');
+                if (field && field.getValue() === nombre) {
+                    block.dispose();
+                }
+            }
+        });
+    }
+
+    actualizarListas();
+    actualizarListaListasUI();
+}
+
+// 1. Reporter de lista: (mi_lista)
+Blockly.Blocks['robot_lista_leer'] = {
+    init: function() {
+        this.appendDummyInput()
+            .appendField(new Blockly.FieldDropdown(function() {
+                return listas.length > 0
+                    ? listas.map(function(l) { return [l, l]; })
+                    : [['(ninguna)', ' ']];
+            }), 'LIST');
+        this.setOutput(true, null);
+        this.setColour('#FF661A');
+        this.setTooltip('Devuelve la lista');
+    }
+};
+
+Blockly.Python['robot_lista_leer'] = function(block) {
+    var listName = block.getFieldValue('LIST');
+    if (!listName || listName.trim() === '') listName = 'lista';
+    return [listName, Blockly.Python.ORDER_ATOMIC];
+};
+
+// Asignar lista: asignar [lista v] = (valor)
+Blockly.Blocks['robot_lista_asignar'] = {
+    init: function() {
+        this.appendValueInput('VALUE')
+            .appendField('asignar')
+            .appendField(new Blockly.FieldDropdown(function() {
+                return listas.length > 0
+                    ? listas.map(function(l) { return [l, l]; })
+                    : [['(ninguna)', ' ']];
+            }), 'LIST')
+            .appendField('=');
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#FF661A');
+        this.setTooltip('Asigna una lista (por ejemplo, una lista nueva) a la lista elegida');
+    }
+};
+
+Blockly.Python['robot_lista_asignar'] = function(block) {
+    var listName = block.getFieldValue('LIST');
+    if (!listName || listName.trim() === '') listName = 'lista';
+    var value = Blockly.Python.valueToCode(block, 'VALUE', Blockly.Python.ORDER_ATOMIC) || '[]';
+    return listName + ' = ' + value + '\n';
+};
+
+// 2. Añadir elemento a lista: añadir [cosa] a [lista v]
+Blockly.Blocks['robot_lista_añadir'] = {
+    init: function() {
+        this.appendValueInput('ITEM')
+            .appendField('añadir');
+        this.appendDummyInput()
+            .appendField('a')
+            .appendField(new Blockly.FieldDropdown(function() {
+                return listas.length > 0
+                    ? listas.map(function(l) { return [l, l]; })
+                    : [['(ninguna)', ' ']];
+            }), 'LIST');
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#FF661A');
+        this.setTooltip('Añade un elemento al final de la lista');
+    }
+};
+
+Blockly.Python['robot_lista_añadir'] = function(block) {
+    var listName = block.getFieldValue('LIST');
+    if (!listName || listName.trim() === '') listName = 'lista';
+    var item = Blockly.Python.valueToCode(block, 'ITEM', Blockly.Python.ORDER_ATOMIC) || "''";
+    return listName + '.append(' + item + ')\n';
+};
+
+// 3. Eliminar elemento: eliminar (1) de [lista v]
+Blockly.Blocks['robot_lista_eliminar'] = {
+    init: function() {
+        this.appendValueInput('INDEX')
+            .setCheck('Number')
+            .appendField('eliminar');
+        this.appendDummyInput()
+            .appendField('de')
+            .appendField(new Blockly.FieldDropdown(function() {
+                return listas.length > 0
+                    ? listas.map(function(l) { return [l, l]; })
+                    : [['(ninguna)', ' ']];
+            }), 'LIST');
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#FF661A');
+        this.setTooltip('Elimina el elemento en la posición dada de la lista (1 es el primero)');
+    }
+};
+
+Blockly.Python['robot_lista_eliminar'] = function(block) {
+    var listName = block.getFieldValue('LIST');
+    if (!listName || listName.trim() === '') listName = 'lista';
+    var index = Blockly.Python.valueToCode(block, 'INDEX', Blockly.Python.ORDER_ATOMIC) || '1';
+    return 'if 1 <= int(' + index + ') <= len(' + listName + '): ' + listName + '.pop(int(' + index + ') - 1)\n';
+};
+
+// 4. Eliminar todos: eliminar todos de [lista v]
+Blockly.Blocks['robot_lista_eliminar_todos'] = {
+    init: function() {
+        this.appendDummyInput()
+            .appendField('eliminar todos de')
+            .appendField(new Blockly.FieldDropdown(function() {
+                return listas.length > 0
+                    ? listas.map(function(l) { return [l, l]; })
+                    : [['(ninguna)', ' ']];
+            }), 'LIST');
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#FF661A');
+        this.setTooltip('Elimina todos los elementos de la lista');
+    }
+};
+
+Blockly.Python['robot_lista_eliminar_todos'] = function(block) {
+    var listName = block.getFieldValue('LIST');
+    if (!listName || listName.trim() === '') listName = 'lista';
+    return listName + '.clear()\n';
+};
+
+// 5. Insertar en posición: insertar [cosa] en (1) de [lista v]
+Blockly.Blocks['robot_lista_insertar'] = {
+    init: function() {
+        this.appendValueInput('ITEM')
+            .appendField('insertar');
+        this.appendValueInput('INDEX')
+            .setCheck('Number')
+            .appendField('en');
+        this.appendDummyInput()
+            .appendField('de')
+            .appendField(new Blockly.FieldDropdown(function() {
+                return listas.length > 0
+                    ? listas.map(function(l) { return [l, l]; })
+                    : [['(ninguna)', ' ']];
+            }), 'LIST');
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#FF661A');
+        this.setTooltip('Inserta un elemento en la posición dada de la lista (1 es el primero)');
+    }
+};
+
+Blockly.Python['robot_lista_insertar'] = function(block) {
+    var listName = block.getFieldValue('LIST');
+    if (!listName || listName.trim() === '') listName = 'lista';
+    var item = Blockly.Python.valueToCode(block, 'ITEM', Blockly.Python.ORDER_ATOMIC) || "''";
+    var index = Blockly.Python.valueToCode(block, 'INDEX', Blockly.Python.ORDER_ATOMIC) || '1';
+    return listName + '.insert(max(0, int(' + index + ') - 1), ' + item + ')\n';
+};
+
+// 6. Reemplazar elemento: reemplazar elemento (1) de [lista v] con [cosa]
+Blockly.Blocks['robot_lista_reemplazar'] = {
+    init: function() {
+        this.appendValueInput('INDEX')
+            .setCheck('Number')
+            .appendField('reemplazar elemento');
+        this.appendDummyInput()
+            .appendField('de')
+            .appendField(new Blockly.FieldDropdown(function() {
+                return listas.length > 0
+                    ? listas.map(function(l) { return [l, l]; })
+                    : [['(ninguna)', ' ']];
+            }), 'LIST');
+        this.appendValueInput('ITEM')
+            .appendField('con');
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#FF661A');
+        this.setTooltip('Reemplaza el elemento en la posición dada por otro valor');
+    }
+};
+
+Blockly.Python['robot_lista_reemplazar'] = function(block) {
+    var listName = block.getFieldValue('LIST');
+    if (!listName || listName.trim() === '') listName = 'lista';
+    var index = Blockly.Python.valueToCode(block, 'INDEX', Blockly.Python.ORDER_ATOMIC) || '1';
+    var item = Blockly.Python.valueToCode(block, 'ITEM', Blockly.Python.ORDER_ATOMIC) || "''";
+    return 'if 1 <= int(' + index + ') <= len(' + listName + '): ' + listName + '[int(' + index + ') - 1] = ' + item + '\n';
+};
+
+// 7. Obtener elemento: elemento (1) de [lista v]
+Blockly.Blocks['robot_lista_obtener'] = {
+    init: function() {
+        this.appendValueInput('INDEX')
+            .setCheck('Number')
+            .appendField('elemento');
+        this.appendDummyInput()
+            .appendField('de')
+            .appendField(new Blockly.FieldDropdown(function() {
+                return listas.length > 0
+                    ? listas.map(function(l) { return [l, l]; })
+                    : [['(ninguna)', ' ']];
+            }), 'LIST');
+        this.setInputsInline(true);
+        this.setOutput(true, null);
+        this.setColour('#FF661A');
+        this.setTooltip('Devuelve el elemento en la posición indicada (1 es el primero)');
+    }
+};
+
+Blockly.Python['robot_lista_obtener'] = function(block) {
+    var listName = block.getFieldValue('LIST');
+    if (!listName || listName.trim() === '') listName = 'lista';
+    var index = Blockly.Python.valueToCode(block, 'INDEX', Blockly.Python.ORDER_ATOMIC) || '1';
+    return ['(' + listName + '[int(' + index + ') - 1] if 1 <= int(' + index + ') <= len(' + listName + ') else "")', Blockly.Python.ORDER_ATOMIC];
+};
+
+// 8. Posición de elemento: posición de [cosa] en [lista v]
+Blockly.Blocks['robot_lista_posicion'] = {
+    init: function() {
+        this.appendValueInput('ITEM')
+            .appendField('posición de');
+        this.appendDummyInput()
+            .appendField('en')
+            .appendField(new Blockly.FieldDropdown(function() {
+                return listas.length > 0
+                    ? listas.map(function(l) { return [l, l]; })
+                    : [['(ninguna)', ' ']];
+            }), 'LIST');
+        this.setInputsInline(true);
+        this.setOutput(true, 'Number');
+        this.setColour('#FF661A');
+        this.setTooltip('Devuelve la posición de un elemento en la lista (1 es el primero, 0 si no se encuentra)');
+    }
+};
+
+Blockly.Python['robot_lista_posicion'] = function(block) {
+    var listName = block.getFieldValue('LIST');
+    if (!listName || listName.trim() === '') listName = 'lista';
+    var item = Blockly.Python.valueToCode(block, 'ITEM', Blockly.Python.ORDER_ATOMIC) || "''";
+    return ['((' + listName + '.index(' + item + ') + 1) if (' + item + ' in ' + listName + ') else 0)', Blockly.Python.ORDER_ATOMIC];
+};
+
+// 9. Longitud de lista: longitud de [lista v]
+Blockly.Blocks['robot_lista_longitud'] = {
+    init: function() {
+        this.appendDummyInput()
+            .appendField('longitud de')
+            .appendField(new Blockly.FieldDropdown(function() {
+                return listas.length > 0
+                    ? listas.map(function(l) { return [l, l]; })
+                    : [['(ninguna)', ' ']];
+            }), 'LIST');
+        this.setInputsInline(true);
+        this.setOutput(true, 'Number');
+        this.setColour('#FF661A');
+        this.setTooltip('Devuelve el número de elementos que contiene la lista');
+    }
+};
+
+Blockly.Python['robot_lista_longitud'] = function(block) {
+    var listName = block.getFieldValue('LIST');
+    if (!listName || listName.trim() === '') listName = 'lista';
+    return ['len(' + listName + ')', Blockly.Python.ORDER_ATOMIC];
+};
+
+// 10. ¿Lista contiene elemento?: ¿[lista v] contiene [cosa]?
+Blockly.Blocks['robot_lista_contiene'] = {
+    init: function() {
+        this.appendDummyInput()
+            .appendField('¿')
+            .appendField(new Blockly.FieldDropdown(function() {
+                return listas.length > 0
+                    ? listas.map(function(l) { return [l, l]; })
+                    : [['(ninguna)', ' ']];
+            }), 'LIST')
+            .appendField('contiene');
+        this.appendValueInput('ITEM');
+        this.appendDummyInput()
+            .appendField('?');
+        this.setInputsInline(true);
+        this.setOutput(true, 'Boolean');
+        this.setColour('#FF661A');
+        this.setTooltip('Comprueba si la lista contiene el elemento indicado');
+    }
+};
+
+Blockly.Python['robot_lista_contiene'] = function(block) {
+    var listName = block.getFieldValue('LIST');
+    if (!listName || listName.trim() === '') listName = 'lista';
+    var item = Blockly.Python.valueToCode(block, 'ITEM', Blockly.Python.ORDER_ATOMIC) || "''";
+    return ['(' + item + ' in ' + listName + ')', Blockly.Python.ORDER_ATOMIC];
+};
+
+// 11. Crear lista vacía: crear lista vacía
+Blockly.Blocks['robot_lista_crear_vacia'] = {
+    init: function() {
+        this.appendDummyInput()
+            .appendField('crear lista vacía');
+        this.setOutput(true, null);
+        this.setColour('#FF661A');
+        this.setTooltip('Crea una nueva lista vacía []');
+    }
+};
+
+Blockly.Python['robot_lista_crear_vacia'] = function(block) {
+    return ['[]', Blockly.Python.ORDER_ATOMIC];
+};
+
+// 12. Crear lista con elementos: crear lista con [elem1, elem2, ...] (+ / -)
+Blockly.Blocks['robot_lista_crear_con'] = {
+    init: function() {
+        this.itemCount_ = 3;
+        this.setOutput(true, null);
+        this.setColour('#FF661A');
+        this.setTooltip('Crea una lista con elementos. Pulsa + para añadir elementos o - para quitar.');
+        this.appendDummyInput('HEADER')
+            .appendField('crear lista con:')
+            .appendField(new Blockly.FieldImage(DICT_PLUS_SVG, 15, 15, '+', this.addItem_.bind(this)))
+            .appendField(new Blockly.FieldImage(DICT_MINUS_SVG, 15, 15, '-', this.removeItem_.bind(this)));
+        for (var i = 0; i < 3; i++) {
+            this.appendValueInput('ADD' + i).appendField('elemento ' + (i + 1));
+        }
+    },
+    addItem_: function() {
+        var i = this.itemCount_;
+        this.itemCount_++;
+        this.appendValueInput('ADD' + i).appendField('elemento ' + (i + 1));
+    },
+    removeItem_: function() {
+        if (this.itemCount_ <= 1) return;
+        this.itemCount_--;
+        var i = this.itemCount_;
+        var input = this.getInput('ADD' + i);
+        var child = input && input.connection && input.connection.targetBlock();
+        if (child) child.dispose(false);
+        this.removeInput('ADD' + i);
+    },
+    mutationToDom: function() {
+        var container = document.createElement('mutation');
+        container.setAttribute('items', this.itemCount_);
+        return container;
+    },
+    domToMutation: function(xmlElement) {
+        var count = parseInt(xmlElement.getAttribute('items'), 10) || 3;
+        for (var j = 0; j < 50; j++) {
+            if (this.getInput('ADD' + j)) this.removeInput('ADD' + j);
+        }
+        this.itemCount_ = count;
+        for (var i = 0; i < count; i++) {
+            this.appendValueInput('ADD' + i).appendField('elemento ' + (i + 1));
+        }
+    }
+};
+
+Blockly.Python['robot_lista_crear_con'] = function(block) {
+    var elements = [];
+    for (var i = 0; i < block.itemCount_; i++) {
+        var val = Blockly.Python.valueToCode(block, 'ADD' + i, Blockly.Python.ORDER_ATOMIC) || 'None';
+        elements.push(val);
+    }
+    return ['[' + elements.join(', ') + ']', Blockly.Python.ORDER_ATOMIC];
+};
+
+Blockly.Blocks['robot_turn_left'] = {
+    init: function() {
+        this.appendValueInput('VEL')
+            .setCheck('Number')
+            .appendField('girar izquierda con velocidad');
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#4C97FF');
+        this.setTooltip('Gira el robot a la izquierda');
+    }
+};
+
+Blockly.Python['robot_turn_left'] = function(block) {
+    var vel = Blockly.Python.valueToCode(block, 'VEL', Blockly.Python.ORDER_ATOMIC);
+    return 'Turn_left(' + vel + ')\n';
+};
+
+Blockly.Blocks['robot_turn_right'] = {
+    init: function() {
+        this.appendValueInput('VEL')
+            .setCheck('Number')
+            .appendField('girar derecha con velocidad');
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#4C97FF');
+        this.setTooltip('Gira el robot a la derecha');
+    }
+};
+
+Blockly.Python['robot_turn_right'] = function(block) {
+    var vel = Blockly.Python.valueToCode(block, 'VEL', Blockly.Python.ORDER_ATOMIC);
+    return 'Turn_right(' + vel + ')\n';
+};
+Blockly.Blocks['robot_set_motors'] = {
+    init: function() {
+        this.appendValueInput('VEL_LEFT')
+            .setCheck('Number')
+            .appendField('comenzar a mover con velocidad: izquierdo:');
+        this.appendValueInput('VEL_RIGHT')
+            .setCheck('Number')
+            .appendField('derecho:');
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#4C97FF');
+        this.setTooltip('Controla cada motor a una velocidad independiente');
+    }
+};
+
+Blockly.Python['robot_set_motors'] = function(block) {
+    var velLeft = Blockly.Python.valueToCode(block, 'VEL_LEFT', Blockly.Python.ORDER_ATOMIC);
+    var velRight = Blockly.Python.valueToCode(block, 'VEL_RIGHT', Blockly.Python.ORDER_ATOMIC);
+    return 'Set_motors(' + velLeft + ', ' + velRight + ')\n';
+};
+
+Blockly.Blocks['robot_advance'] = {
+    init: function() {
+        this.appendValueInput('VEL')
+            .setCheck('Number')
+            .appendField('avanzar con velocidad');
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#4C97FF');
+        this.setTooltip('Avanza el robot a la velocidad indicada');
+    }
+};
+
+Blockly.Python['robot_advance'] = function(block) {
+    var vel = Blockly.Python.valueToCode(block, 'VEL', Blockly.Python.ORDER_ATOMIC);
+    return 'await Advance(' + vel + ')\n';
+};
+
+Blockly.Blocks['robot_advance_cm'] = {
+    init: function() {
+        this.appendValueInput('VEL')
+            .setCheck('Number')
+            .appendField('avanzar con velocidad');
+        this.appendValueInput('CM')
+            .setCheck('Number')
+            .appendField('durante cm');
+        this.appendDummyInput()
+            .appendField(new Blockly.FieldDropdown([
+                ['sin inercia', 'True'],
+                ['con inercia', 'False']
+            ]), 'INERTIA');
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#4C97FF');
+        this.setTooltip('Avanza el robot una distancia en cm');
+    }
+};
+
+Blockly.Python['robot_advance_cm'] = function(block) {
+    var vel = Blockly.Python.valueToCode(block, 'VEL', Blockly.Python.ORDER_ATOMIC);
+    var cm = Blockly.Python.valueToCode(block, 'CM', Blockly.Python.ORDER_ATOMIC);
+    var inertia = block.getFieldValue('INERTIA');
+    return 'await Advance_cm(' + vel + ', ' + cm + ', ' + inertia + ')\n';
+};
+
+Blockly.Blocks['robot_stop'] = {
+    init: function() {
+        this.appendDummyInput()
+            .appendField('parar')
+            .appendField(new Blockly.FieldDropdown([
+                ['sin inercia', 'True'],
+                ['con inercia', 'False']
+            ]), 'INERTIA');
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#4C97FF');
+        this.setTooltip('Para los motores del robot');
+    }
+};
+
+Blockly.Python['robot_stop'] = function(block) {
+    var inertia = block.getFieldValue('INERTIA');
+    return 'Stop_motors(' + inertia + ')\n';
+};
+
+
+// Operador Y
+Blockly.Blocks['robot_y'] = {
+    init: function() {
+        this.appendValueInput('A')
+            .setCheck('Boolean');
+        this.appendValueInput('B')
+            .setCheck('Boolean')
+            .appendField('y');
+        this.setInputsInline(true);
+        this.setOutput(true, 'Boolean');
+        this.setColour('#59C059');
+        this.setTooltip('Verdadero si ambas condiciones se cumplen');
+    }
+};
+
+Blockly.Python['robot_y'] = function(block) {
+    var a = Blockly.Python.valueToCode(block, 'A', Blockly.Python.ORDER_ATOMIC);
+    var b = Blockly.Python.valueToCode(block, 'B', Blockly.Python.ORDER_ATOMIC);
+    return [a + ' and ' + b, Blockly.Python.ORDER_ATOMIC];
+};
+
+// Operador O
+Blockly.Blocks['robot_o'] = {
+    init: function() {
+        this.appendValueInput('A')
+            .setCheck('Boolean');
+        this.appendValueInput('B')
+            .setCheck('Boolean')
+            .appendField('o');
+        this.setInputsInline(true);
+        this.setOutput(true, 'Boolean');
+        this.setColour('#59C059');
+        this.setTooltip('Verdadero si alguna condición se cumple');
+    }
+};
+
+Blockly.Python['robot_o'] = function(block) {
+    var a = Blockly.Python.valueToCode(block, 'A', Blockly.Python.ORDER_ATOMIC);
+    var b = Blockly.Python.valueToCode(block, 'B', Blockly.Python.ORDER_ATOMIC);
+    return [a + ' or ' + b, Blockly.Python.ORDER_ATOMIC];
+};
+
+// Operador NO
+Blockly.Blocks['robot_no'] = {
+    init: function() {
+        this.appendValueInput('A')
+            .setCheck('Boolean')
+            .appendField('no');
+        this.setInputsInline(true);
+        this.setOutput(true, 'Boolean');
+        this.setColour('#59C059');
+        this.setTooltip('Invierte la condición');
+    }
+};
+
+Blockly.Python['robot_no'] = function(block) {
+    var a = Blockly.Python.valueToCode(block, 'A', Blockly.Python.ORDER_ATOMIC);
+    return ['not ' + a, Blockly.Python.ORDER_ATOMIC];
+};
+Blockly.Blocks['robot_map'] = {
+    init: function() {
+        this.appendValueInput('VALUE')
+            .setCheck('Number')
+            .appendField('mapear');
+        this.appendValueInput('IN_MIN')
+            .setCheck('Number')
+            .appendField('de');
+        this.appendValueInput('IN_MAX')
+            .setCheck('Number')
+            .appendField('-');
+        this.appendValueInput('OUT_MIN')
+            .setCheck('Number')
+            .appendField('a');
+        this.appendValueInput('OUT_MAX')
+            .setCheck('Number')
+            .appendField('-');
+        this.setInputsInline(true);
+        this.setOutput(true, 'Number');
+        this.setColour('#59C059');
+        this.setTooltip('Convierte un valor de un rango a otro');
+    }
+};
+
+Blockly.Python['robot_map'] = function(block) {
+    var value = Blockly.Python.valueToCode(block, 'VALUE', Blockly.Python.ORDER_ATOMIC);
+    var inMin = Blockly.Python.valueToCode(block, 'IN_MIN', Blockly.Python.ORDER_ATOMIC);
+    var inMax = Blockly.Python.valueToCode(block, 'IN_MAX', Blockly.Python.ORDER_ATOMIC);
+    var outMin = Blockly.Python.valueToCode(block, 'OUT_MIN', Blockly.Python.ORDER_ATOMIC);
+    var outMax = Blockly.Python.valueToCode(block, 'OUT_MAX', Blockly.Python.ORDER_ATOMIC);
+    
+    if (value === 'Distance' || value === 'Button' || value.startsWith("P(")) {
+        value = 'Value';
+    }
+    
+    return ['Map_value(' + value + ', ' + inMin + ', ' + inMax + ', ' + outMin + ', ' + outMax + ')', Blockly.Python.ORDER_ATOMIC];
+};
+
+// Resetear ángulo
+Blockly.Blocks['robot_reset_angulo'] = {
+    init: function() {
+        this.appendDummyInput()
+            .appendField('resetear ángulo');
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#5CB1D6');
+        this.setTooltip('Pone el ángulo acumulado a 0');
+    }
+};
+
+Blockly.Python['robot_reset_angulo'] = function(block) {
+    return 'Reset_angle()\n';
+};
+
+// --- Modo sencillo: bloques con porcentajes/notas/estados en vez de valores crudos ---
+
+
+Blockly.Blocks['robot_porcentaje'] = {
+    init: function() {
+        this.appendDummyInput()
+            .appendField(new Blockly.FieldNumber(50, 0, 100), 'PCT')
+            .appendField('%');
+        this.setOutput(true, 'Number');
+        this.setColour('#59C059');
+        this.setTooltip('Velocidad/intensidad en porcentaje (0-100%). Se convierte automáticamente a PWM (0-1023).');
+    }
+};
+
+Blockly.Python['robot_porcentaje'] = function(block) {
+    var pct = block.getFieldValue('PCT');
+    return ['Map_value(' + pct + ', 0, 100, 0, 1023)', Blockly.Python.ORDER_ATOMIC];
+};
+
+var XBOT_FRECUENCIAS_NOTAS = {
+    DO: 262, RE: 294, MI: 330, FA: 349, SOL: 392, LA: 440, SI: 494, DO2: 523
+};
+
+Blockly.Blocks['robot_nota_buzzer'] = {
+    init: function() {
+        this.appendDummyInput()
+            .appendField(new Blockly.FieldDropdown([
+                ['Do', 'DO'], ['Re', 'RE'], ['Mi', 'MI'], ['Fa', 'FA'],
+                ['Sol', 'SOL'], ['La', 'LA'], ['Si', 'SI'], ["Do'", 'DO2']
+            ]), 'NOTA');
+        this.setOutput(true, 'Number');
+        this.setColour('#CF63CF');
+        this.setTooltip('Nota musical para el buzzer, convertida automáticamente a su frecuencia');
+    }
+};
+
+Blockly.Python['robot_nota_buzzer'] = function(block) {
+    var nota = block.getFieldValue('NOTA');
+    return [String(XBOT_FRECUENCIAS_NOTAS[nota]), Blockly.Python.ORDER_ATOMIC];
+};
+
+Blockly.Blocks['robot_boton_simple'] = {
+    init: function() {
+        this.appendDummyInput()
+            .appendField('esperar hasta que el botón esté')
+            .appendField(new Blockly.FieldDropdown([
+                ['pulsado', '1'],
+                ['soltado', '0']
+            ]), 'ESTADO');
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#FFD500');
+        this.setTooltip('Espera hasta que el botón esté en el estado indicado');
+    }
+};
+
+Blockly.Python['robot_boton_simple'] = function(block) {
+    var estado = block.getFieldValue('ESTADO');
+    return 'await Wait_until("Button", \'=\', ' + estado + ')\n';
+};
+
+// Array global de mensajes
+var mensajes = [];
+
+function actualizarListaMensajesUI() {
+    var lista = document.getElementById('lista-mensajes');
+    lista.innerHTML = '';
+    mensajes.forEach(function(m) {
+        lista.appendChild(crearTagItem(m, '#FFD500', function() { eliminarMensaje(m); }));
+    });
+}
+
+async function nuevoMensaje() {
+    var nombre = await pedirTexto('Nombre del mensaje:');
+    if (!nombre || nombre.trim() === '') return;
+    nombre = nombre.trim().replace(/ /g, '_');
+    if (!esNombrePythonValido(nombre)) {
+        await mostrarAviso('Nombre inválido: debe empezar por letra o guión bajo y contener solo letras, números o guiones bajos.');
+        return;
+    }
+    if (mensajes.indexOf(nombre) !== -1) {
+        await mostrarAviso('Ya existe un mensaje con ese nombre.');
+        return;
+    }
+    
+    mensajes.push(nombre);
+    marcarProyectoModificado();
+    actualizarMensajes();
+    actualizarListaMensajesUI();
+}
+
+function eliminarMensaje(nombre) {
+    mensajes = mensajes.filter(function(m) { return m !== nombre; });
+    marcarProyectoModificado();
+    // Solo eliminar bloques correspondientes a este mensaje
+    workspace.getAllBlocks().forEach(function(block) {
+        if (block.type === 'robot_enviar_mensaje' || block.type === 'robot_recibir_mensaje') {
+            if (block.getFieldValue('MSG') === nombre) {
+                block.dispose();
+            }
+        }
+    });
+    actualizarMensajes();
+    actualizarListaMensajesUI();
+}
+
+function actualizarMensajes() {
+    var opciones = mensajes.length > 0
+        ? mensajes.map(function(m) { return [m, m]; })
+        : [['(ninguno)', ' ']];
+    
+    workspace.getAllBlocks().forEach(function(block) {
+        if (block.type === 'robot_enviar_mensaje' || block.type === 'robot_recibir_mensaje') {
+            var field = block.getField('MSG');
+            if (field) {
+                field.menuGenerator_ = opciones;
+                if (mensajes.length > 0) {
+                    field.setValue(mensajes[0]);
+                }
+            }
+        }
+    });
+}
+
+Blockly.Blocks['robot_enviar_mensaje'] = {
+    init: function() {
+        this.appendDummyInput()
+            .appendField('enviar')
+            .appendField(new Blockly.FieldDropdown(function() {
+                return mensajes.length > 0
+                    ? mensajes.map(function(m) { return [m, m]; })
+                    : [['(ninguno)', ' ']];
+            }), 'MSG');
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#FFD500');
+        this.setTooltip('Envía un mensaje');
+    }
+};
+
+Blockly.Python['robot_enviar_mensaje'] = function(block) {
+    var msg = block.getFieldValue('MSG');
+    return 'uasyncio.create_task(al_recibir_' + msg + '())\n';
+};
+
+Blockly.Blocks['robot_recibir_mensaje'] = {
+    init: function() {
+        this.appendDummyInput()
+            .appendField('al recibir')
+            .appendField(new Blockly.FieldDropdown(function() {
+                return mensajes.length > 0
+                    ? mensajes.map(function(m) { return [m, m]; })
+                    : [['(ninguno)', ' ']];
+            }), 'MSG');
+        this.appendStatementInput('DO');
+        this.setColour('#FFD500');
+        this.setDeletable(false);
+        this.setTooltip('Ejecuta bloques al recibir el mensaje');
+    }
+};
+
+Blockly.Python['robot_recibir_mensaje'] = function(block) {
+    var msg = block.getFieldValue('MSG');
+    var do_ = Blockly.Python.statementToCode(block, 'DO');
+    var globals = [];
+    if (typeof listas !== 'undefined' && listas.length > 0) globals = globals.concat(listas);
+    if (typeof diccionarios !== 'undefined' && diccionarios.length > 0) globals = globals.concat(diccionarios);
+    var globalLine = globals.length > 0 ? ('    global ' + globals.join(', ') + '\n') : '';
+    return 'async def al_recibir_' + msg + '():\n' + globalLine + (do_ || '    pass\n') + '\n';
+};
+
+// Array global de bloques personalizados
+var misBlockes = [];
+
+function pedirBloquePersonalizado() {
+    return new Promise(function(resolve) {
+        var fondo = document.createElement('div');
+        fondo.setAttribute('data-xbot-modal', 'true');
+        fondo.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:5000;display:flex;align-items:center;justify-content:center;';
+
+        var caja = document.createElement('div');
+        caja.style.cssText = 'background:var(--xbot-bg-elevada, white);border-radius:10px;padding:20px;width:380px;box-shadow:0 8px 24px var(--xbot-sombra, rgba(0,0,0,0.3));font-family:sans-serif;color:var(--xbot-texto, #222);';
+
+        var titulo = document.createElement('h3');
+        titulo.textContent = 'Crear un bloque';
+        titulo.style.cssText = 'margin:0 0 16px;font-size:18px;';
+
+        var nombre = document.createElement('input');
+        nombre.type = 'text';
+        nombre.placeholder = 'Nombre del bloque';
+        nombre.style.cssText = 'width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid var(--xbot-input-borde, #ccc);border-radius:6px;font-size:14px;background:var(--xbot-input-bg, white);color:inherit;';
+
+        var entradas = document.createElement('div');
+        entradas.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin:12px 0;';
+
+        var vistaPrevia = document.createElement('div');
+        vistaPrevia.style.cssText = 'background:#FF6680;color:white;border-radius:5px;padding:9px 10px;margin-bottom:12px;min-height:18px;font-size:14px;';
+
+        var botonesEntrada = document.createElement('div');
+        botonesEntrada.style.cssText = 'display:flex;gap:8px;margin-bottom:16px;';
+        var añadirEntrada = document.createElement('button');
+        añadirEntrada.textContent = '+ Añadir entrada';
+        añadirEntrada.style.cssText = 'background:#FF6680;color:white;border:none;padding:7px 10px;border-radius:5px;cursor:pointer;font-size:12px;';
+
+        var parametros = [];
+        function actualizarVistaPrevia() {
+            vistaPrevia.textContent = 'definir ' + (nombre.value.trim() || 'mi bloque') +
+                parametros.map(function(input) { return ' [' + input.value.trim() + ']'; }).join('');
+        }
+        function crearEntrada() {
+            var input = document.createElement('input');
+            input.type = 'text';
+            input.value = 'entrada' + (parametros.length + 1);
+            input.style.cssText = 'width:92px;padding:6px 7px;border:1px solid var(--xbot-input-borde, #ccc);border-radius:5px;background:var(--xbot-input-bg, white);color:inherit;font-size:12px;';
+            input.addEventListener('input', actualizarVistaPrevia);
+            entradas.appendChild(input);
+            parametros.push(input);
+            actualizarVistaPrevia();
+            input.focus();
+            input.select();
+        }
+
+        var acciones = document.createElement('div');
+        acciones.style.cssText = 'display:flex;justify-content:flex-end;gap:8px;';
+        var cancelar = document.createElement('button');
+        cancelar.textContent = 'Cancelar';
+        cancelar.style.cssText = 'background:var(--xbot-boton-bg, #eee);color:var(--xbot-boton-texto, #222);border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-size:13px;';
+        var aceptar = document.createElement('button');
+        aceptar.textContent = 'Aceptar';
+        aceptar.style.cssText = 'background:#1D9E75;color:white;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;font-size:13px;';
+        function cerrar(resultado) {
+            document.body.removeChild(fondo);
+            resolve(resultado);
+        }
+
+        nombre.addEventListener('input', actualizarVistaPrevia);
+        añadirEntrada.addEventListener('click', crearEntrada);
+        cancelar.addEventListener('click', function() { cerrar(null); });
+        aceptar.addEventListener('click', function() {
+            cerrar({
+                nombre: nombre.value.trim(),
+                params: parametros.map(function(input) { return input.value.trim(); })
+            });
+        });
+        nombre.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') cerrar(null);
+        });
+
+        botonesEntrada.appendChild(añadirEntrada);
+        acciones.appendChild(cancelar);
+        acciones.appendChild(aceptar);
+        caja.appendChild(titulo);
+        caja.appendChild(nombre);
+        caja.appendChild(entradas);
+        caja.appendChild(vistaPrevia);
+        caja.appendChild(botonesEntrada);
+        caja.appendChild(acciones);
+        fondo.appendChild(caja);
+        document.body.appendChild(fondo);
+        actualizarVistaPrevia();
+        nombre.focus();
+    });
+}
+
+async function nuevoBloque() {
+    var datos = await pedirBloquePersonalizado();
+    if (!datos || datos.nombre === '') return;
+    var nombre = datos.nombre.replace(/ /g, '_');
+    if (!esNombrePythonValido(nombre)) {
+        await mostrarAviso('Nombre inválido: debe empezar por letra o guión bajo y contener solo letras, números o guiones bajos.');
+        return;
+    }
+    var existe = misBlockes.some(function(b) { return b.nombre === nombre; });
+    if (existe) {
+        await mostrarAviso('Ya existe un bloque con ese nombre.');
+        return;
+    }
+
+    var params = [];
+    for (var i = 0; i < datos.params.length; i++) {
+        var param = datos.params[i].replace(/ /g, '_');
+        if (param === '') continue;
+        if (!esNombrePythonValido(param)) {
+            await mostrarAviso('Nombre de parámetro inválido: debe contener solo letras, números o guiones bajos.');
+            return;
+        }
+        if (params.indexOf(param) !== -1) {
+            await mostrarAviso('Ese parámetro ya fue añadido.');
+            return;
+        }
+        params.push(param);
+    }
+
+    misBlockes.push({ nombre: nombre, params: params });
+    marcarProyectoModificado();
+    crearBloquePersonalizado(nombre, params);
+    actualizarListaBloques();
+}
+
+// Registra los tipos de bloque (definir/usar/parámetros) sin crear ninguna instancia
+// ni tocar el toolbox. Se usa tanto al crear un bloque nuevo desde cero como al
+// cargar un proyecto guardado (donde las instancias ya vienen en el propio archivo).
+function registrarTipoBloquePersonalizado(nombre, params) {
+    // Bloque definir
+    Blockly.Blocks['custom_def_' + nombre] = {
+        init: function() {
+            var cabecera = this.appendDummyInput()
+                .appendField('definir')
+                .appendField(nombre);
+            params.forEach(function(param) {
+                this.appendValueInput('PARAM_' + param);
+            }, this);
+            this.setInputsInline(true);
+            this.appendStatementInput('DO');
+            this.setColour('#FF6680');
+            this.setDeletable(false);
+            this.setTooltip('Define el bloque ' + nombre);
+        }
+    };
+
+    // Crear bloques reporteros para los parámetros de esta definición.
+    params.forEach(function(p) {
+        var paramBlockType = 'param_' + nombre + '_' + p;
+        Blockly.Blocks[paramBlockType] = {
+            init: function() {
+                this.appendDummyInput()
+                    .appendField(p);
+                this.setOutput(true, null);
+                this.setColour('#FF6680');
+                this.setTooltip('Entrada ' + p + ' de ' + nombre);
+            }
+        };
+        Blockly.Python[paramBlockType] = function(block) {
+            return [p, Blockly.Python.ORDER_ATOMIC];
+        };
+    });
+
+    Blockly.Python['custom_def_' + nombre] = function(block) {
+    var args = params.join(', ');
+    var do_ = Blockly.Python.statementToCode(block, 'DO');
+    var globals = [];
+    if (typeof listas !== 'undefined') globals = globals.concat(listas);
+    if (typeof diccionarios !== 'undefined') globals = globals.concat(diccionarios);
+    var globalLine = globals.length > 0 ? ('    global ' + globals.join(', ') + '\n') : '';
+    return 'async def ' + nombre + '(' + args + '):\n' + globalLine + (do_ || '    pass\n') + '\n';
+};
+    Blockly.Blocks['custom_use_' + nombre] = {
+        init: function() {
+            this.appendDummyInput()
+                .appendField(nombre);
+            params.forEach(function(p) {
+                this.appendValueInput('ARG_' + p)
+                    .appendField(p);
+            }, this);
+            this.setInputsInline(true);
+            this.setPreviousStatement(true, null);
+            this.setNextStatement(true, null);
+            this.setColour('#FF6680');
+            this.setTooltip('Llama al bloque ' + nombre);
+        }
+    };
+
+    Blockly.Python['custom_use_' + nombre] = function(block) {
+        var args = params.map(function(p) {
+            return Blockly.Python.valueToCode(block, 'ARG_' + p, Blockly.Python.ORDER_ATOMIC) || '0';
+        }).join(', ');
+        return 'await ' + nombre + '(' + args + ')\n';
+    };
+}
+
+function crearBloquePersonalizado(nombre, params) {
+    registrarTipoBloquePersonalizado(nombre, params);
+
+    var defBlock = workspace.newBlock('custom_def_' + nombre);
+    defBlock.initSvg();
+    añadirParametrosDefinicion(defBlock, nombre, params);
+    defBlock.render();
+    defBlock.moveBy(400, 20 + misBlockes.length * 150);
+    defBlock.select();
+
+    actualizarToolbox();
+}
+
+function añadirParametrosDefinicion(defBlock, nombre, params) {
+    params.forEach(function(param) {
+        var entrada = defBlock.getInput('PARAM_' + param);
+        if (!entrada || !entrada.connection) return;
+        var bloqueActual = entrada.connection.targetBlock();
+        if (bloqueActual && bloqueActual.isShadow()) {
+            bloqueActual.dispose(false);
+            bloqueActual = null;
+        }
+        if (bloqueActual) return;
+
+        var bloqueParametro = workspace.newBlock('param_' + nombre + '_' + param);
+        bloqueParametro.initSvg();
+        entrada.connection.connect(bloqueParametro.outputConnection);
+        bloqueParametro.render();
+    });
+}
+
+function actualizarToolbox() {
+    var usosXml = misBlockes.map(function(b) {
+        return '<block type="custom_use_' + b.nombre + '"></block>';
+    }).join('');
+    workspace.updateToolbox(generarToolbox(usosXml));
+}
+function actualizarListaBloques() {
+    var lista = document.getElementById('lista-mis-bloques');
+    lista.innerHTML = '';
+    misBlockes.forEach(function(b) {
+        lista.appendChild(crearTagItem(b.nombre, '#FF6680', function() { eliminarBloque(b.nombre); }));
+    });
+}
+
+function eliminarBloque(nombre) {
+    misBlockes = misBlockes.filter(function(b) { return b.nombre !== nombre; });
+    marcarProyectoModificado();
+    workspace.getAllBlocks().forEach(function(block) {
+        if (block.type === 'custom_def_' + nombre || block.type === 'custom_use_' + nombre) {
+            block.dispose();
+        }
+    });
+    actualizarListaBloques();
+    actualizarToolbox();
+}
+Blockly.Blocks['robot_angulo_motor'] = {
+    init: function() {
+        this.appendDummyInput()
+            .appendField('grados motor')
+            .appendField(new Blockly.FieldDropdown([
+                ['izquierdo', 'Left'],
+                ['derecho', 'Right']
+            ]), 'MOTOR');
+        this.setOutput(true, 'Number');
+        this.setColour('#4C97FF');
+        this.setTooltip('Devuelve el ángulo acumulado del motor');
+    }
+};
+
+Blockly.Python['robot_angulo_motor'] = function(block) {
+    var motor = block.getFieldValue('MOTOR');
+    return [motor + '_encoder()', Blockly.Python.ORDER_ATOMIC];
+};
+
+Blockly.Blocks['robot_reset_angulo_motor'] = {
+    init: function() {
+        this.appendDummyInput()
+            .appendField('resetear grados motor')
+            .appendField(new Blockly.FieldDropdown([
+                ['izquierdo', '"left"'],
+                ['derecho', '"right"'],
+                ['ambos', '"both"']
+            ]), 'MOTOR');
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#4C97FF');
+        this.setTooltip('Pone a 0 el ángulo acumulado del motor');
+    }
+};
+
+Blockly.Python['robot_reset_angulo_motor'] = function(block) {
+    var motor = block.getFieldValue('MOTOR');
+    return 'Reset_encoder(' + motor + ')\n';
+    
+};
+
+            Blockly.Blocks['robot_mover_motor_individual'] = {
+                init: function() {
+                    this.appendDummyInput()
+                        .appendField('mover motor')
+                        .appendField(new Blockly.FieldDropdown([
+                            ['izquierdo', 'left'],
+                            ['derecho', 'right']
+                        ]), 'MOTOR')
+                        .appendField('con velocidad');
+                    this.appendValueInput('VEL')
+                        .setCheck('Number');
+                    this.setInputsInline(true);
+                    this.setPreviousStatement(true, null);
+                    this.setNextStatement(true, null);
+                    this.setColour('#4C97FF');
+                    this.setTooltip('Mueve el motor seleccionado manteniendo el otro a 0');
+                }
+            };
+
+            Blockly.Python['robot_mover_motor_individual'] = function(block) {
+                var motor = block.getFieldValue('MOTOR');
+                var vel = Blockly.Python.valueToCode(block, 'VEL', Blockly.Python.ORDER_ATOMIC) || '0';
+                if (motor === 'left') {
+                    return 'Set_motors(' + vel + ', 0)\n';
+                } else {
+                    return 'Set_motors(0, ' + vel + ')\n';
+                }
+            };
+
+            Blockly.Blocks['robot_mover_motor_individual_simple'] = {
+                init: function() {
+                    this.appendDummyInput()
+                        .appendField('mover motor')
+                        .appendField(new Blockly.FieldDropdown([
+                            ['izquierdo', 'left'],
+                            ['derecho', 'right']
+                        ]), 'MOTOR')
+                        .appendField('al');
+                    this.appendValueInput('PCT')
+                        .setCheck('Number');
+                    this.appendDummyInput()
+                        .appendField('% de velocidad');
+                    this.setInputsInline(true);
+                    this.setPreviousStatement(true, null);
+                    this.setNextStatement(true, null);
+                    this.setColour('#4C97FF');
+                    this.setTooltip('Mueve el motor seleccionado al porcentaje de velocidad indicado con el otro motor parado');
+                }
+            };
+
+            Blockly.Python['robot_mover_motor_individual_simple'] = function(block) {
+                var motor = block.getFieldValue('MOTOR');
+                var pct = Blockly.Python.valueToCode(block, 'PCT', Blockly.Python.ORDER_ATOMIC);
+                if (!pct || pct.trim() === '') pct = block.getFieldValue('PCT') || '50';
+                if (motor === 'left') {
+                    return 'Set_motors(int(' + pct + ' * 10.23), 0)\n';
+                } else {
+                    return 'Set_motors(0, int(' + pct + ' * 10.23))\n';
+                }
+            };
+
+
+// --- Modo sencillo: bloques de movimiento con % de velocidad integrado ---
+
+Blockly.Blocks['robot_turn_left_simple'] = {
+    init: function() {
+        this.appendValueInput('PCT')
+            .setCheck('Number')
+            .appendField('girar izquierda al');
+        this.appendDummyInput()
+            .appendField('% de velocidad');
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#4C97FF');
+        this.setTooltip('Gira el robot a la izquierda a la velocidad indicada');
+    }
+};
+
+Blockly.Python['robot_turn_left_simple'] = function(block) {
+    var pct = Blockly.Python.valueToCode(block, 'PCT', Blockly.Python.ORDER_ATOMIC);
+    if (!pct || pct.trim() === '') pct = block.getFieldValue('PCT') || '50';
+    return 'Turn_left(int(' + pct + ' * 10.23))\n';
+};
+
+Blockly.Blocks['robot_turn_right_simple'] = {
+    init: function() {
+        this.appendValueInput('PCT')
+            .setCheck('Number')
+            .appendField('girar derecha al');
+        this.appendDummyInput()
+            .appendField('% de velocidad');
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#4C97FF');
+        this.setTooltip('Gira el robot a la derecha a la velocidad indicada');
+    }
+};
+
+Blockly.Python['robot_turn_right_simple'] = function(block) {
+    var pct = Blockly.Python.valueToCode(block, 'PCT', Blockly.Python.ORDER_ATOMIC);
+    if (!pct || pct.trim() === '') pct = block.getFieldValue('PCT') || '50';
+    return 'Turn_right(int(' + pct + ' * 10.23))\n';
+};
+
+Blockly.Blocks['robot_advance_simple'] = {
+    init: function() {
+        this.appendValueInput('PCT')
+            .setCheck('Number')
+            .appendField('avanzar al');
+        this.appendDummyInput()
+            .appendField('% de velocidad');
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#4C97FF');
+        this.setTooltip('Avanza el robot a la velocidad indicada');
+    }
+};
+
+Blockly.Python['robot_advance_simple'] = function(block) {
+    var pct = Blockly.Python.valueToCode(block, 'PCT', Blockly.Python.ORDER_ATOMIC);
+    if (!pct || pct.trim() === '') pct = block.getFieldValue('PCT') || '50';
+    return 'await Advance(int(' + pct + ' * 10.23))\n';
+};
+
+Blockly.Blocks['robot_set_motors_simple'] = {
+    init: function() {
+        this.appendValueInput('PCT_LEFT')
+            .setCheck('Number')
+            .appendField('mover motores al');
+        this.appendValueInput('PCT_RIGHT')
+            .setCheck('Number')
+            .appendField('% izquierdo,');
+        this.appendDummyInput()
+            .appendField('% derecho');
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#4C97FF');
+        this.setTooltip('Controla cada motor a un porcentaje de velocidad independiente');
+    }
+};
+
+Blockly.Python['robot_set_motors_simple'] = function(block) {
+    var pctLeft = Blockly.Python.valueToCode(block, 'PCT_LEFT', Blockly.Python.ORDER_ATOMIC);
+    if (!pctLeft || pctLeft.trim() === '') pctLeft = block.getFieldValue('PCT_LEFT') || '50';
+    var pctRight = Blockly.Python.valueToCode(block, 'PCT_RIGHT', Blockly.Python.ORDER_ATOMIC);
+    if (!pctRight || pctRight.trim() === '') pctRight = block.getFieldValue('PCT_RIGHT') || '50';
+    return 'Set_motors(int(' + pctLeft + ' * 10.23), int(' + pctRight + ' * 10.23))\n';
+};
+
+Blockly.Blocks['robot_advance_cm_simple'] = {
+    init: function() {
+        this.appendValueInput('PCT')
+            .setCheck('Number')
+            .appendField('avanzar al');
+        this.appendValueInput('CM')
+            .setCheck('Number')
+            .appendField('% de velocidad durante');
+        this.appendDummyInput()
+            .appendField('cm')
+            .appendField(new Blockly.FieldDropdown([
+                ['sin inercia', 'True'],
+                ['con inercia', 'False']
+            ]), 'INERTIA');
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#4C97FF');
+        this.setTooltip('Avanza el robot una distancia en cm a la velocidad indicada');
+    }
+};
+
+Blockly.Python['robot_advance_cm_simple'] = function(block) {
+    var pct = Blockly.Python.valueToCode(block, 'PCT', Blockly.Python.ORDER_ATOMIC);
+    if (!pct || pct.trim() === '') pct = block.getFieldValue('PCT') || '50';
+    var cm = Blockly.Python.valueToCode(block, 'CM', Blockly.Python.ORDER_ATOMIC) || '10';
+    var inertia = block.getFieldValue('INERTIA');
+    return 'await Advance_cm(int(' + pct + ' * 10.23), ' + cm + ', ' + inertia + ')\n';
+};
+
+Blockly.Blocks['robot_girar_simple'] = {
+    init: function() {
+        this.appendValueInput('PCT')
+            .setCheck('Number')
+            .appendField('girar al');
+        this.appendValueInput('ANGLE')
+            .setCheck('Number')
+            .appendField('% de velocidad hasta ángulo');
+        this.appendDummyInput()
+            .appendField(new Blockly.FieldDropdown([
+                ['sin inercia', 'True'],
+                ['con inercia', 'False']
+            ]), 'INERTIA');
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#4C97FF');
+        this.setTooltip('Gira el robot a la velocidad y ángulo indicados');
+    }
+};
+
+Blockly.Python['robot_girar_simple'] = function(block) {
+    var pct = Blockly.Python.valueToCode(block, 'PCT', Blockly.Python.ORDER_ATOMIC);
+    if (!pct || pct.trim() === '') pct = block.getFieldValue('PCT') || '50';
+    var angle = Blockly.Python.valueToCode(block, 'ANGLE', Blockly.Python.ORDER_ATOMIC) || '90';
+    var inertia = block.getFieldValue('INERTIA');
+    return 'await Turn_with_angle(int(' + pct + ' * 10.23), ' + angle + ', ' + inertia + ')\n';
+};
+
+// --- Modo sencillo: bloques de salida independientes (nota, LED, PWM en puerto) ---
+
+Blockly.Blocks['robot_reproducir_nota'] = {
+    init: function() {
+        this.appendDummyInput()
+            .appendField('reproducir nota')
+            .appendField(new Blockly.FieldDropdown([
+                ['Do', 'DO'], ['Re', 'RE'], ['Mi', 'MI'], ['Fa', 'FA'],
+                ['Sol', 'SOL'], ['La', 'LA'], ['Si', 'SI'], ["Do'", 'DO2']
+            ]), 'NOTA')
+            .appendField('durante');
+        this.appendValueInput('SEG')
+            .setCheck('Number');
+        this.appendDummyInput()
+            .appendField('segundos');
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#CF63CF');
+        this.setTooltip('Reproduce una nota musical durante los segundos indicados');
+    }
+};
+
+Blockly.Python['robot_reproducir_nota'] = function(block) {
+    var nota = block.getFieldValue('NOTA');
+    var seg = Blockly.Python.valueToCode(block, 'SEG', Blockly.Python.ORDER_ATOMIC) || '1';
+    var freq = XBOT_FRECUENCIAS_NOTAS[nota];
+    var ms = 'int((' + seg + ') * 1000)';
+    return 'await Buzzer(' + freq + ', ' + ms + ')\n';
+};
+
+Blockly.Blocks['robot_led_simple'] = {
+    init: function() {
+        this.appendDummyInput()
+            .appendField('encender LED al');
+        this.appendValueInput('PCT')
+            .setCheck('Number');
+        this.appendDummyInput()
+            .appendField('% durante');
+        this.appendValueInput('SEG')
+            .setCheck('Number');
+        this.appendDummyInput()
+            .appendField('segundos');
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#CF63CF');
+        this.setTooltip('Enciende el LED a la intensidad indicada durante los segundos indicados');
+    }
+};
+
+Blockly.Python['robot_led_simple'] = function(block) {
+    var pct = Blockly.Python.valueToCode(block, 'PCT', Blockly.Python.ORDER_ATOMIC) || '50';
+    var seg = Blockly.Python.valueToCode(block, 'SEG', Blockly.Python.ORDER_ATOMIC) || '1';
+    return 'await Led(int((' + pct + ') * 10.23), int((' + seg + ') * 1000))\n';
+};
+
+// Bloque de puerto en modo sencillo: cambia su forma según Analógico (PWM, %) o Digital (encendido/apagado)
+Blockly.Blocks['robot_pwm_puerto_simple'] = {
+    init: function() {
+        this.setInputsInline(true);
+        this.setPreviousStatement(true, null);
+        this.setNextStatement(true, null);
+        this.setColour('#CF63CF');
+        this.setTooltip('Establece un valor analógico (PWM) o digital (encendido/apagado) en el puerto modular indicado');
+        this.reconstruirCuerpoPuerto_('PWM');
+    },
+
+    // (Re)crea los campos del bloque para el modo indicado, conservando el puerto y estado ya elegidos.
+    // Se desactivan los eventos de Blockly mientras se reconstruye para que asignar el valor de los
+    // campos recién creados no dispare a su vez otro onchange (lo que corrompía el desplegable).
+    reconstruirCuerpoPuerto_: function(modo, puertoPrevio, estadoPrevio, pctPrevio) {
+        var eventosActivos = Blockly.Events.isEnabled();
+        if (eventosActivos) Blockly.Events.disable();
+
+        try {
+            if (this.getInput('CUERPO')) {
+                this.removeInput('CUERPO');
+            }
+
+            var input = this.appendDummyInput('CUERPO');
+            var campoPuerto = new Blockly.FieldDropdown([
+                            ['A', '"A"'],
+                            ['B', '"B"'],
+                            ['C', '"C"'],
+                            ['D', '"D"'],
+                            ['E', '"E"']
+            ]);
+            var campoModo = new Blockly.FieldDropdown([
+                ['Analógico', 'PWM'],
+                ['Digital', 'D_OUT']
+            ]);
+
+            input.appendField('establecer')
+                .appendField(campoPuerto, 'PORT')
+                .appendField('como')
+                .appendField(campoModo, 'MODO');
+
+            if (this.getInput('PCT')) {
+                this.removeInput('PCT');
+            }
+
+            if (modo === 'D_OUT') {
+                input.appendField('en')
+                    .appendField(new Blockly.FieldDropdown([
+                        ['apagado', '0'],
+                        ['encendido', '1']
+                    ]), 'ESTADO');
+            } else {
+                // El valor PWM se gestiona con un input que acepta bloques robot_numero
+                // (sombra por defecto), para poder usar variables en las salidas.
+                var pctInput = this.appendValueInput('PCT');
+                pctInput.setCheck('Number').appendField('%');
+                if (pctInput.connection && typeof pctInput.connection.setShadowState === 'function') {
+                    pctInput.connection.setShadowState({
+                        type: 'robot_numero',
+                        fields: { NUM: '50' }
+                    });
+                }
+            }
+
+            campoModo.setValue(modo);
+            if (puertoPrevio !== undefined && puertoPrevio !== null) {
+                campoPuerto.setValue(puertoPrevio);
+            }
+            if (modo === 'D_OUT' && estadoPrevio !== undefined && estadoPrevio !== null) {
+                this.setFieldValue(estadoPrevio, 'ESTADO');
+            }
+            if (modo === 'PWM' && pctPrevio !== undefined && pctPrevio !== null) {
+                var pctInputPrevio = this.getInput('PCT');
+                if (pctInputPrevio && pctInputPrevio.connection && typeof pctInputPrevio.connection.setShadowState === 'function') {
+                    pctInputPrevio.connection.setShadowState({
+                        type: 'robot_numero',
+                        fields: { NUM: String(pctPrevio) }
+                    });
+                }
+            }
+        } finally {
+            if (eventosActivos) Blockly.Events.enable();
+        }
+
+        if (this.rendered) {
+            this.render();
+        }
+    },
+
+    // Al cambiar el desplegable MODO, se reconstruye el bloque manteniendo el puerto elegido
+    onchange: function(event) {
+        if (!this.workspace || this.isInFlyout) return;
+        if (this.reconstruyendoPuerto_) return;
+        if (event.type !== Blockly.Events.BLOCK_CHANGE) return;
+        if (event.blockId !== this.id || event.element !== 'field' || event.name !== 'MODO') return;
+        if (event.oldValue === event.newValue) return;
+
+        this.reconstruyendoPuerto_ = true;
+        try {
+            var puertoActual = this.getFieldValue('PORT');
+            this.reconstruirCuerpoPuerto_(event.newValue, puertoActual);
+        } finally {
+            this.reconstruyendoPuerto_ = false;
+        }
+    }
+};
+
+Blockly.Python['robot_pwm_puerto_simple'] = function(block) {
+    var port = block.getFieldValue('PORT');
+    var modo = block.getFieldValue('MODO');
+    if (modo === 'D_OUT') {
+        var estado = block.getFieldValue('ESTADO');
+        return "P('D_OUT', " + port + ', ' + estado + ')\n';
+    }
+    var pct = Blockly.Python.valueToCode(block, 'PCT', Blockly.Python.ORDER_ATOMIC);
+    if (!pct || pct.trim() === '') pct = '50';
+    return "P('PWM', " + port + ', int(' + pct + ' * 10.23))\n';
+};
+
+function actualizarToolboxMensajes() {
+    var mensajesUsados = [];
+    workspace.getAllBlocks().forEach(function(block) {
+        if (block.type === 'robot_recibir_mensaje') {
+            mensajesUsados.push(block.getFieldValue('MSG'));
+        }
+    });
+    
+    var mensajesLibres = mensajes.filter(function(m) {
+        return mensajesUsados.indexOf(m) === -1;
+    });
+
+    // Si no hay mensajes libres, oculta el bloque del toolbox
+    // actualizando el toolbox sin el bloque robot_recibir_mensaje
+}
+
+            var tema = Blockly.Theme.defineTheme('scratch', {
+                'base': Blockly.Themes.Classic,
+                'componentStyles': {
+                    'workspaceBackgroundColour': '#F9F9F9',
+                    'toolboxBackgroundColour': '#FFFFFF',
+                    'toolboxForegroundColour': '#000000',
+                    'flyoutBackgroundColour': '#F5F5F5',
+                    'scrollbarColour': '#CCCCCC',
+                }
+            });
+
+            var temaOscuro = Blockly.Theme.defineTheme('scratch_oscuro', {
+                'base': Blockly.Themes.Classic,
+                'componentStyles': {
+                    'workspaceBackgroundColour': '#20263f',
+                    'toolboxBackgroundColour': '#16213e',
+                    'toolboxForegroundColour': '#F0F0F0',
+                    'flyoutBackgroundColour': '#1a2440',
+                    'flyoutForegroundColour': '#F0F0F0',
+                    'flyoutOpacity': 1,
+                    'scrollbarColour': '#33395c',
+                    'insertionMarkerColour': '#FFFFFF',
+                    'insertionMarkerOpacity': 0.3
+                }
+            });
+
+       function generarToolbox(misBloquesXml) {
+    var categoriaSensores = `
+        <block type="robot_sensor_fijo_simple"></block>
+        <block type="robot_sensor_puerto"></block>
+        <block type="robot_reset_angulo"></block>
+        <block type="robot_reset_timer"></block>
+        <block type="robot_timer_value"></block>`;
+
+    var categoriaSalidas = `
+        <block type="robot_reproducir_nota">
+            <value name="SEG"><shadow type="robot_numero"><field name="NUM">1</field></shadow></value>
+        </block>
+        <block type="robot_led_simple">
+            <value name="PCT"><shadow type="robot_numero"><field name="NUM">50</field></shadow></value>
+            <value name="SEG"><shadow type="robot_numero"><field name="NUM">1</field></shadow></value>
+        </block>
+        <block type="robot_pwm_puerto_simple"></block>
+        <block type="robot_servo_simple">
+            <value name="VALUE"><shadow type="robot_numero"><field name="NUM">90</field></shadow></value>
+        </block>`;
+
+    var categoriaDiccionarios = `
+    <block type="robot_dict_asignar">
+    <value name="VALUE"><block type="robot_dict_create_empty"></block></value>
+</block>
+        <block type="robot_dict_leer"></block>
+        <block type="robot_dict_create_empty"></block>
+        <block type="robot_dict_create_with">
+            <value name="KEY0"><shadow type="robot_numero"><field name="NUM">clave</field></shadow></value>
+            <value name="VAL0"><shadow type="robot_numero"><field name="NUM">0</field></shadow></value>
+            <value name="KEY1"><shadow type="robot_numero"><field name="NUM">clave</field></shadow></value>
+            <value name="VAL1"><shadow type="robot_numero"><field name="NUM">0</field></shadow></value>
+        </block>
+        <block type="robot_dict_set">
+            <value name="KEY"><shadow type="robot_numero"><field name="NUM">clave</field></shadow></value>
+            <value name="VAL"><shadow type="robot_numero"><field name="NUM">0</field></shadow></value>
+        </block>
+        <block type="robot_dict_get">
+            <value name="KEY"><shadow type="robot_numero"><field name="NUM">clave</field></shadow></value>
+        </block>
+        <block type="robot_dict_get_default">
+            <value name="KEY"><shadow type="robot_numero"><field name="NUM">clave</field></shadow></value>
+            <value name="DEFAULT"><shadow type="robot_numero"><field name="NUM">0</field></shadow></value>
+        </block>
+        <block type="robot_dict_has_key">
+            <value name="KEY"><shadow type="robot_numero"><field name="NUM">clave</field></shadow></value>
+        </block>
+        <block type="robot_dict_remove">
+            <value name="KEY"><shadow type="robot_numero"><field name="NUM">clave</field></shadow></value>
+        </block>
+        <block type="robot_dict_update"></block>
+        <block type="robot_dict_keys"></block>
+        <block type="robot_dict_values"></block>
+        <block type="robot_dict_size"></block>
+        <block type="robot_dict_clear"></block>`;
+
+    var categoriaOperadores = `
+        <block type="robot_aritmetica"></block>
+        <block type="robot_comparar"></block>
+        <block type="robot_random_int">
+            <value name="FROM"><shadow type="robot_numero"><field name="NUM">1</field></shadow></value>
+            <value name="TO"><shadow type="robot_numero"><field name="NUM">10</field></shadow></value>
+        </block>
+        <block type="robot_math_single"></block>
+        <block type="robot_math_round"></block>
+        <block type="robot_y"></block>
+        <block type="robot_o"></block>
+        <block type="robot_no"></block>
+        <block type="robot_map"></block>`;
+
+    var categoriaEventos = `
+        <block type="robot_enviar_mensaje"></block>
+        <block type="robot_recibir_mensaje"></block>
+        <block type="robot_boton_simple"></block>`;
+
+    var categoriaMovimiento = `
+        <block type="robot_turn_left_simple">
+            <value name="PCT"><shadow type="robot_numero"><field name="NUM">50</field></shadow></value>
+        </block>
+        <block type="robot_turn_right_simple">
+            <value name="PCT"><shadow type="robot_numero"><field name="NUM">50</field></shadow></value>
+        </block>
+        <block type="robot_advance_simple">
+            <value name="PCT"><shadow type="robot_numero"><field name="NUM">50</field></shadow></value>
+        </block>
+        <block type="robot_set_motors_simple">
+            <value name="PCT_LEFT"><shadow type="robot_numero"><field name="NUM">50</field></shadow></value>
+            <value name="PCT_RIGHT"><shadow type="robot_numero"><field name="NUM">50</field></shadow></value>
+        </block>
+        <block type="robot_mover_motor_individual_simple">
+            <value name="PCT"><shadow type="robot_numero"><field name="NUM">50</field></shadow></value>
+        </block>
+        <block type="robot_stop"></block>
+        <block type="robot_advance_cm_simple">
+            <value name="PCT"><shadow type="robot_numero"><field name="NUM">50</field></shadow></value>
+            <value name="CM"><shadow type="robot_numero"><field name="NUM">10</field></shadow></value>
+        </block>
+        <block type="robot_girar_simple">
+            <value name="PCT"><shadow type="robot_numero"><field name="NUM">50</field></shadow></value>
+            <value name="ANGLE"><shadow type="robot_numero"><field name="NUM">90</field></shadow></value>
+        </block>
+        <block type="robot_reset_angulo_motor"></block>
+        <block type="robot_angulo_motor"></block>`;
+
+    var categoriaControl = `
+        <block type="robot_si"></block>
+        <block type="robot_si_sino"></block>
+        <block type="robot_wait"></block>
+        <block type="robot_wait_until"></block>
+        <block type="robot_repetir_siempre"></block>
+        <block type="robot_repetir_veces"></block>
+        <block type="robot_mientras"></block>
+        <block type="robot_repetir_hasta"></block>
+        <block type="robot_break"></block>`;
+
+    var categoriaListas = `
+    <block type="robot_lista_asignar">
+    <value name="VALUE"><block type="robot_lista_crear_vacia"></block></value>
+</block>
+        <block type="robot_lista_leer"></block>
+        <block type="robot_lista_añadir">
+            <value name="ITEM"><shadow type="robot_numero"><field name="NUM">cosa</field></shadow></value>
+        </block>
+        <block type="robot_lista_eliminar">
+            <value name="INDEX"><shadow type="robot_numero"><field name="NUM">1</field></shadow></value>
+        </block>
+        <block type="robot_lista_eliminar_todos"></block>
+        <block type="robot_lista_insertar">
+            <value name="ITEM"><shadow type="robot_numero"><field name="NUM">cosa</field></shadow></value>
+            <value name="INDEX"><shadow type="robot_numero"><field name="NUM">1</field></shadow></value>
+        </block>
+        <block type="robot_lista_reemplazar">
+            <value name="INDEX"><shadow type="robot_numero"><field name="NUM">1</field></shadow></value>
+            <value name="ITEM"><shadow type="robot_numero"><field name="NUM">cosa</field></shadow></value>
+        </block>
+        <block type="robot_lista_obtener">
+            <value name="INDEX"><shadow type="robot_numero"><field name="NUM">1</field></shadow></value>
+        </block>
+        <block type="robot_lista_posicion">
+            <value name="ITEM"><shadow type="robot_numero"><field name="NUM">cosa</field></shadow></value>
+        </block>
+        <block type="robot_lista_longitud"></block>
+        <block type="robot_lista_contiene">
+            <value name="ITEM"><shadow type="robot_numero"><field name="NUM">cosa</field></shadow></value>
+        </block>
+        <block type="robot_lista_crear_vacia"></block>
+        <block type="robot_lista_crear_con">
+            <value name="ADD0"><shadow type="robot_numero"><field name="NUM">1</field></shadow></value>
+            <value name="ADD1"><shadow type="robot_numero"><field name="NUM">2</field></shadow></value>
+            <value name="ADD2"><shadow type="robot_numero"><field name="NUM">3</field></shadow></value>
+        </block>`;
+
+    return `<xml>
+        <category name="Movimiento" colour="#4C97FF">
+            ${categoriaMovimiento}
+        </category>
+        <category name="Sensores" colour="#5CB1D6">
+            ${categoriaSensores}
+        </category>
+        <category name="Salidas" colour="#CF63CF">
+            ${categoriaSalidas}
+        </category>
+        <category name="Operadores" colour="#59C059">
+            ${categoriaOperadores}
+        </category>
+        <category name="Control" colour="#FFAB19">
+            ${categoriaControl}
+        </category>
+        <category name="Eventos" colour="#FFD500">
+            ${categoriaEventos}
+        </category>
+        <category name="Variables" colour="#FF8C1A">
+            <block type="robot_var_asignar"></block>
+            <block type="robot_var_leer"></block>
+        </category>
+        <category name="Listas" colour="#FF661A">
+            ${categoriaListas}
+        </category>
+        <category name="Diccionarios" colour="#26A69A">
+            ${categoriaDiccionarios}
+        </category>
+        <category name="Mis Bloques" colour="#FF6680" custom="MIS_BLOQUES"></category>
+    </xml>`;
+}
+
+function añadirSombrasNumero() {
+    function ponerSombraNumero(input, value) {
+        if (input.connection && typeof input.connection.setShadowState === 'function') {
+            input.connection.setShadowState({
+                type: 'robot_numero',
+                fields: {NUM: value}
+            });
+        }
+    }
+
+    function ponerSombrasEnBloque(block, type) {
+        block.inputList.forEach(function(input) {
+            if (!input.connection) return;
+            var checks = input.connection.getCheck();
+            var esEntradaNumero = checks && checks.indexOf('Number') !== -1;
+            var esEntradaDiccionario = type.indexOf('robot_dict_') === 0 &&
+                /^(KEY\d*|VAL\d*|DEFAULT)$/.test(input.name);
+            var esEntradaLista = type.indexOf('robot_lista_') === 0 &&
+                /^(INDEX|ITEM\d*|ADD\d*)$/.test(input.name);
+            if (esEntradaNumero || esEntradaDiccionario || esEntradaLista) {
+                var valSombra = '0';
+                if (/^PCT(_LEFT|_RIGHT)?$/.test(input.name)) valSombra = '50';
+                else if (input.name === 'ANGLE') valSombra = '90';
+                else if (input.name === 'CM') valSombra = '10';
+                else if (input.name === 'SEG' || input.name === 'SEC') valSombra = '1';
+                else if (esEntradaDiccionario && input.name.indexOf('KEY') === 0) valSombra = 'clave';
+                else if (esEntradaLista && input.name === 'INDEX') valSombra = '1';
+                else if (esEntradaLista && input.name.indexOf('ITEM') === 0) valSombra = 'cosa';
+                else if (esEntradaLista && input.name.indexOf('ADD') === 0) {
+                    var idxNum = parseInt(input.name.replace('ADD', ''), 10);
+                    valSombra = String(isNaN(idxNum) ? 0 : idxNum + 1);
+                }
+                ponerSombraNumero(input, valSombra);
+            }
+        });
+    }
+
+    Object.keys(Blockly.Blocks).forEach(function(type) {
+        if (type.indexOf('robot_') !== 0 || type === 'robot_numero') return;
+
+        var definition = Blockly.Blocks[type];
+        if (!definition || typeof definition.init !== 'function') return;
+
+        var initOriginal = definition.init;
+        definition.init = function() {
+            initOriginal.apply(this, arguments);
+            ponerSombrasEnBloque(this, type);
+        };
+
+        if (type.indexOf('robot_dict_') === 0) {
+            ['addPair_', 'domToMutation'].forEach(function(methodName) {
+                if (typeof definition[methodName] !== 'function') return;
+                var methodOriginal = definition[methodName];
+                definition[methodName] = function() {
+                    var result = methodOriginal.apply(this, arguments);
+                    ponerSombrasEnBloque(this, type);
+                    return result;
+                };
+            });
+        }
+
+        if (type === 'robot_lista_crear_con') {
+            ['addItem_', 'domToMutation'].forEach(function(methodName) {
+                if (typeof definition[methodName] !== 'function') return;
+                var methodOriginal = definition[methodName];
+                definition[methodName] = function() {
+                    var result = methodOriginal.apply(this, arguments);
+                    ponerSombrasEnBloque(this, type);
+                    return result;
+                };
+            });
+        }
+    });
+}
+
+añadirSombrasNumero();
+
+var workspace = Blockly.inject('blocklyDiv', {
+    toolbox: generarToolbox(''),
+    theme: (window.obtenerTema && window.obtenerTema() === 'oscuro') ? temaOscuro : tema,
+    renderer: 'zelos',
+    zoom: {
+        controls: true,
+        wheel: false,
+        startScale: 1.0,
+        maxScale: 2.5,
+        minScale: 0.4,
+        scaleSpeed: 1.1,
+        pinch: true
+    }
+});
+
+if (Blockly.dialog) {
+    Blockly.dialog.setAlert(function(message, callback) {
+        mostrarAviso(message).then(function() { if (callback) callback(); });
+    });
+    Blockly.dialog.setConfirm(function(message, callback) {
+        pedirConfirmacion(message).then(function(ok) { if (callback) callback(ok); });
+    });
+    Blockly.dialog.setPrompt(function(message, defaultValue, callback) {
+        pedirTexto(message, defaultValue).then(function(val) { if (callback) callback(val); });
+    });
+}
+
+workspace.registerToolboxCategoryCallback('MIS_BLOQUES', function(workspace) {
+    var xml = [];
+    misBlockes.forEach(function(definicion) {
+        var bloque = Blockly.utils.xml.createElement('block');
+        bloque.setAttribute('type', 'custom_use_' + definicion.nombre);
+        xml.push(bloque);
+    });
+
+    return xml;
+});
+
+workspace.addChangeListener(function(event) {
+    if (event.type === Blockly.Events.BLOCK_MOVE) {
+        var bloqueMovido = workspace.getBlockById(event.blockId);
+        if (!bloqueMovido) return;
+
+        misBlockes.some(function(definicion) {
+            var esParametro = definicion.params.some(function(parametro) {
+                return bloqueMovido.type === 'param_' + definicion.nombre + '_' + parametro;
+            });
+            if (!esParametro) return false;
+
+            workspace.getBlocksByType('custom_def_' + definicion.nombre, false)
+                .forEach(function(defBlock) {
+                    añadirParametrosDefinicion(defBlock, definicion.nombre, definicion.params);
+                    defBlock.render();
+                });
+            return true;
+        });
+    }
+});
+
+if (window.onTemaCambiado) {
+    window.onTemaCambiado(function (nuevoTema) {
+        workspace.setTheme(nuevoTema === 'oscuro' ? temaOscuro : tema);
+    });
+}
+
+            // Blockly emite eventos internos al crear el bloque de inicio y al montar el
+            // toolbox. Esta bandera evita que esos eventos cuenten como cambios del usuario
+            // (si no, el proyecto aparecería "modificado" nada más abrirlo).
+            var inicializandoWorkspace = true;
+
+            var inicioBlock = workspace.newBlock('robot_inicio');
+            inicioBlock.initSvg();
+            inicioBlock.render();
+            inicioBlock.moveBy(20, 20);
+
+            // ---- Seguimiento de cambios sin guardar ----
+            // Se registra DESPUÉS de crear el bloque "al iniciar" inicial, para que ese
+            // bloque de arranque no cuente como una modificación del usuario.
+            var proyectoModificado = false;
+
+            function marcarProyectoModificado() {
+                proyectoModificado = true;
+                programarGuardadoBorrador();
+            }
+
+            workspace.addChangeListener(function(event) {
+    if (event.type === Blockly.Events.BLOCK_CREATE) {
+        var block = workspace.getBlockById(event.blockId);
+        if (block && block.type === 'robot_recibir_mensaje') {
+            var msg = block.getFieldValue('MSG');
+            var duplicado = workspace.getAllBlocks().filter(function(b) {
+                return b.type === 'robot_recibir_mensaje' && 
+                       b.getFieldValue('MSG') === msg &&
+                       b.id !== block.id;
+            });
+            if (duplicado.length > 0) {
+                block.dispose();
+                mostrarAviso('Ya existe un bloque "al recibir ' + msg + '"');
+            }
+        }
+    }
+});
+
+            // Cualquier evento que Blockly considere "deshacible" (crear/borrar/mover/
+            // cambiar un bloque, crear/borrar una variable...) cuenta como modificación
+            workspace.addChangeListener(function (event) {
+                if (event.recordUndo && !inicializandoWorkspace) {
+                    marcarProyectoModificado();
+                }
+            });
+
+// --- Auto-configuración de puertos en modo sencillo ---
+// Cada vez que se genera el código se recorren todos los bloques que usan un puerto
+// modular (A-E) para averiguar con qué tipo (PWM, D_OUT, ADC, D_IN) hace falta
+// configurarlo. Si el mismo puerto aparece más de una vez con el mismo tipo, solo se
+// configura una vez; si aparece con tipos distintos, se avisa antes de enviar el código.
+var ultimosConflictosPuertos = [];
+
+function recopilarConfiguracionesPuertos() {
+    var configPorPuerto = {};
+    var conflictos = [];
+
+    workspace.getAllBlocks(false).forEach(function (block) {
+        var puerto = null;
+        var tipo = null;
+
+        if (block.type === 'robot_pwm_puerto_simple') {
+            puerto = block.getFieldValue('PORT');
+            tipo = block.getFieldValue('MODO'); // 'PWM' o 'D_OUT'
+        } else if (block.type === 'robot_sensor_puerto') {
+            puerto = block.getFieldValue('PORT');
+            tipo = block.getFieldValue('TYPE'); // 'ADC' o 'D_IN'
+        } else if (block.type === 'robot_servo_simple') {
+            puerto = block.getFieldValue('PORT');
+            tipo = 'Servo';
+        }
+
+        if (puerto === null) return;
+
+        if (configPorPuerto.hasOwnProperty(puerto)) {
+            if (configPorPuerto[puerto] !== tipo && conflictos.indexOf(puerto) === -1) {
+                conflictos.push(puerto);
+            }
+        } else {
+            configPorPuerto[puerto] = tipo;
+        }
+    });
+
+    return { configPorPuerto: configPorPuerto, conflictos: conflictos };
+}
+
+function generarConfiguracionPuertosAuto() {
+    var resultado = recopilarConfiguracionesPuertos();
+    ultimosConflictosPuertos = resultado.conflictos;
+
+    var lineas = '';
+    Object.keys(resultado.configPorPuerto).sort().forEach(function (puerto) {
+        lineas += Blockly.Python.INDENT + "P_type('" + resultado.configPorPuerto[puerto] + "', " + puerto + ")\n";
+    });
+    return lineas;
+}
+
+function generarCodigo() {
+    Blockly.Python.init(workspace);
+    var blocks = workspace.getTopBlocks();
+    var definiciones = '';
+    var inicio = '';
+    
+    for (var i = 0; i < blocks.length; i++) {
+        if (blocks[i].type.startsWith('custom_def_')) {
+            definiciones += Blockly.Python.blockToCode(blocks[i]);
+        }
+    }
+    for (var i = 0; i < blocks.length; i++) {
+        if (blocks[i].type === 'robot_recibir_mensaje') {
+            definiciones += Blockly.Python.blockToCode(blocks[i]);
+        }
+    }
+    for (var i = 0; i < blocks.length; i++) {
+        if (blocks[i].type === 'robot_inicio') {
+            inicio = Blockly.Python.blockToCode(blocks[i]);
+        }
+    }
+    
+    if (!inicio) return '# Necesitas un bloque de inicio';
+    var marcadorSetup = inicio.indexOf('_tiempo_inicio_cronometro');
+    if (marcadorSetup === -1) return inicio + definiciones;
+    return inicio.slice(0, marcadorSetup) + definiciones + inicio.slice(marcadorSetup);
+}
+
+            function toggleCodigo() {
+                var textarea = document.getElementById('codigo');
+                if (textarea.style.display === 'none') {
+                    textarea.style.display = 'block';
+                    textarea.value = generarCodigo();
+                } else {
+                    textarea.style.display = 'none';
+                }
+            }
+
+            // ---- Guardar / abrir proyecto (.xbotblk) ----
+            // El archivo guarda, además de los bloques del workspace (formato nativo de
+            // Blockly), el resto de estado que vive fuera de él: variables, mensajes y
+            // bloques personalizados — todo lo necesario para que al volver a abrirlo
+            // quede exactamente igual que se dejó.
+            var rutaProyectoActual = null;
+
+            var FILTROS_PROYECTO = [
+                { name: 'Proyecto Xbot', extensions: ['xbotblk'] },
+                { name: 'Todos los archivos', extensions: ['*'] }
+            ];
+
+            function nombreDesdeRutaProyecto(ruta) {
+                return ruta.split(/[\\/]/).pop();
+            }
+
+            function actualizarNombreProyectoMostrado() {
+                var span = document.getElementById('nombre-archivo-blockly');
+                span.textContent = rutaProyectoActual ? ('— ' + nombreDesdeRutaProyecto(rutaProyectoActual)) : '';
+            }
+
+            // obtenerEstadoProyecto() — reúne todo el estado del proyecto en un objeto.
+            // Se usa tanto para guardar el archivo como para el autoguardado del borrador.
+            function obtenerEstadoProyecto() {
+                return {
+                    version: 1,
+                    variables: variables,
+                    listas: listas,
+                    diccionarios: diccionarios,
+                    mensajes: mensajes,
+                    misBlockes: misBlockes,
+                    workspace: Blockly.serialization.workspaces.save(workspace)
+                };
+            }
+
+            // ---- Autoguardado del borrador ----
+            // Copia el proyecto en localStorage cada vez que cambia algo (con un pequeño
+            // retardo). Si se cierra la app o se cambia de modo sin guardar, al volver a
+            // Blockly se ofrece restaurar ese borrador.
+            var temporizadorBorrador = null;
+
+            function guardarBorradorAhora() {
+                if (!proyectoModificado) return;
+                try {
+                    xbotBorrador.guardar('blockly', {
+                        contenido: JSON.stringify(obtenerEstadoProyecto()),
+                        ruta: rutaProyectoActual
+                    });
+                } catch (err) {
+                    // Si falla la serialización no se interrumpe la edición.
+                }
+            }
+
+            function programarGuardadoBorrador() {
+                if (temporizadorBorrador) clearTimeout(temporizadorBorrador);
+                temporizadorBorrador = setTimeout(guardarBorradorAhora, 1200);
+            }
+
+            window.addEventListener('beforeunload', guardarBorradorAhora);
+
+            // nuevoProyecto() — deja el workspace limpio con un bloque de inicio nuevo
+            // y borra las variables, listas, diccionarios, mensajes y bloques propios.
+            async function nuevoProyecto() {
+                if (proyectoModificado) {
+                    var continuar = await pedirConfirmacion('Se vaciará el workspace actual y se perderán las variables y bloques creados. ¿Seguro que quieres empezar un proyecto nuevo?');
+                    if (!continuar) return;
+                }
+
+                variables = [];
+                listas = [];
+                diccionarios = [];
+                mensajes = [];
+                misBlockes = [];
+
+                actualizarListaVariablesUI();
+                actualizarListaListasUI();
+                actualizarListaDiccionariosUI();
+                actualizarListaMensajesUI();
+                actualizarListaBloques();
+                actualizarToolbox();
+
+                workspace.clear();
+                var inicio = workspace.newBlock('robot_inicio');
+                inicio.initSvg();
+                inicio.render();
+                inicio.moveBy(20, 20);
+
+                rutaProyectoActual = null;
+                proyectoModificado = false;
+                actualizarNombreProyectoMostrado();
+                xbotBorrador.borrar('blockly');
+                xbotUltimoArchivo.olvidar('blockly');
+            }
+
+            function guardarProyecto() {
+                var contenido = JSON.stringify(obtenerEstadoProyecto(), null, 2);
+                window.guardarArchivoXbot(contenido, 'proyecto.xbotblk', FILTROS_PROYECTO, rutaProyectoActual)
+                    .then(function (resultado) {
+                        if (resultado.cancelado) return;
+                        rutaProyectoActual = resultado.ruta;
+                        proyectoModificado = false;
+                        actualizarNombreProyectoMostrado();
+                        xbotRecientes.agregar(resultado.ruta, 'blockly');
+                        xbotUltimoArchivo.recordar('blockly', resultado.ruta);
+                        xbotBorrador.borrar('blockly');
+                    })
+                    .catch(function (err) {
+                        mostrarAviso('Error al guardar el proyecto: ' + err.message);
+                    });
+            }
+
+            async function abrirProyecto() {
+                var continuar = await pedirConfirmacion('Se reemplazará todo el contenido actual del workspace. ¿Seguro que quieres abrir otro proyecto?');
+                if (!continuar) return;
+
+                window.abrirArchivoXbot(FILTROS_PROYECTO)
+                    .then(function (resultado) {
+                        if (resultado.cancelado) return;
+                        var datos;
+                        try {
+                            datos = JSON.parse(resultado.contenido);
+                        } catch (err) {
+                            mostrarAviso('El archivo no es un proyecto Xbot válido.');
+                            return;
+                        }
+                        cargarProyectoDesdeJSON(datos);
+                        rutaProyectoActual = resultado.ruta;
+                        proyectoModificado = false;
+                        actualizarNombreProyectoMostrado();
+                        xbotRecientes.agregar(resultado.ruta, 'blockly');
+                        xbotUltimoArchivo.recordar('blockly', resultado.ruta);
+                        xbotBorrador.borrar('blockly');
+                    })
+                    .catch(function (err) {
+                        mostrarAviso('Error al abrir el proyecto: ' + err.message);
+                    });
+            }
+
+            // abrirProyectoPorRuta(ruta, sinConfirmar, silencioso) — carga un proyecto del
+            // disco sin pasar por el diálogo nativo. Lo usan la lista de recientes, el
+            // selector y la reapertura automática del último proyecto.
+            async function abrirProyectoPorRuta(ruta, sinConfirmar, silencioso) {
+                if (!sinConfirmar && proyectoModificado) {
+                    var continuar = await pedirConfirmacion('Se reemplazará todo el contenido actual del workspace. ¿Seguro que quieres abrir "' + nombreDesdeRutaProyecto(ruta) + '"?');
+                    if (!continuar) return;
+                }
+
+                var resultado;
+                try {
+                    resultado = await leerArchivoXbot(ruta);
+                } catch (err) {
+                    xbotRecientes.quitar(ruta);
+                    if (xbotUltimoArchivo.leer('blockly') === ruta) xbotUltimoArchivo.olvidar('blockly');
+                    if (!silencioso) {
+                        await mostrarAviso('No se pudo abrir "' + ruta + '".\n\nPuede que el archivo se haya movido o eliminado. Se ha quitado de la lista de recientes.');
+                    }
+                    return;
+                }
+
+                var datos;
+                try {
+                    datos = JSON.parse(resultado.contenido);
+                } catch (err) {
+                    if (!silencioso) {
+                        await mostrarAviso('El archivo "' + nombreDesdeRutaProyecto(ruta) + '" no es un proyecto Xbot válido.');
+                    }
+                    return;
+                }
+
+                cargarProyectoDesdeJSON(datos);
+                rutaProyectoActual = ruta;
+                proyectoModificado = false;
+                actualizarNombreProyectoMostrado();
+                xbotRecientes.agregar(ruta, 'blockly');
+                xbotUltimoArchivo.recordar('blockly', ruta);
+                xbotBorrador.borrar('blockly');
+            }
+
+            function abrirRecientes() {
+                mostrarRecientesXbot({
+                    modo: 'blockly',
+                    alElegir: function (ruta) { abrirProyectoPorRuta(ruta); }
+                });
+            }
+
+            // ---- Abrir el programa en el editor MicroPython ----
+            // Genera el código de los bloques y lo traspasa a python.html, donde se puede
+            // seguir editando como texto, guardar como .py o enviar al robot.
+            function abrirEnMicroPython() {
+                var codigo = generarCodigo();
+
+                if (!codigo || codigo.indexOf('# Necesitas un bloque de inicio') === 0) {
+                    mostrarAviso('Añade al menos un bloque de inicio (el bloque "al empezar el programa") para poder abrirlo en MicroPython.');
+                    return;
+                }
+
+                // Se guarda el borrador para no perder los bloques al cambiar de página.
+                guardarBorradorAhora();
+
+                var origen = rutaProyectoActual
+                    ? nombreDesdeRutaProyecto(rutaProyectoActual)
+                    : 'Proyecto Blockly';
+
+                xbotTraspaso.enviar('python.html', {
+                    codigo: codigo,
+                    origen: origen
+                });
+            }
+
+            function cargarProyectoDesdeJSON(datos) {
+
+                // 2. Variables
+                variables = Array.isArray(datos.variables) ? datos.variables.slice() : [];
+                actualizarListaVariablesUI();
+
+                // 2b. Listas
+                listas = Array.isArray(datos.listas) ? datos.listas.slice() : [];
+                actualizarListaListasUI();
+
+                // 2c. Diccionarios
+                diccionarios = Array.isArray(datos.diccionarios) ? datos.diccionarios.slice() : [];
+                actualizarListaDiccionariosUI();
+
+                // 3. Mensajes
+                mensajes = Array.isArray(datos.mensajes) ? datos.mensajes.slice() : [];
+                actualizarListaMensajesUI();
+
+                // 4. Bloques personalizados: hay que registrar los TIPOS antes de cargar
+                // el workspace, o Blockly no sabrá reconstruir esas instancias
+                misBlockes = [];
+                var listaDatosBloques = Array.isArray(datos.misBlockes) ? datos.misBlockes : [];
+                listaDatosBloques.forEach(function (b) {
+                    var params = Array.isArray(b.params) ? b.params : [];
+                    misBlockes.push({ nombre: b.nombre, params: params });
+                    registrarTipoBloquePersonalizado(b.nombre, params);
+                });
+                actualizarListaBloques();
+
+                // 5. Toolbox (refleja el modo y los bloques personalizados ya registrados)
+                actualizarToolbox();
+
+                // 6. Vaciar el workspace actual y cargar los bloques guardados
+                workspace.clear();
+                if (datos.workspace) {
+                    Blockly.serialization.workspaces.load(datos.workspace, workspace);
+                }
+
+                // 7. Refrescar los desplegables de variable/lista/mensaje en los bloques ya cargados
+                actualizarVariables();
+                actualizarListas();
+                actualizarDiccionarios();
+                actualizarMensajes();
+            }
+
+            async function confirmarCambioModo(e) {
+                if (!proyectoModificado) return true;
+                if (e) e.preventDefault();
+                var continuar = await pedirConfirmacion('Tienes cambios sin guardar en el proyecto. Si cambias de modo se perderán. ¿Seguro que quieres continuar sin guardar?');
+                if (continuar) {
+                    window.location.href = 'selector.html';
+                }
+                return false;
+            }
+
+            async function enviar() {
+                var codigo = generarCodigo();
+
+                if (ultimosConflictosPuertos.length > 0) {
+                    var nombresPuertos = ultimosConflictosPuertos.map(function (p) { return p.replace(/"/g, ''); }).join(', ');
+                    var continuar = await pedirConfirmacion(
+                        'Aviso: el puerto ' + nombresPuertos + ' se está usando con más de un tipo distinto ' +
+                        '(por ejemplo Analógico y Digital) en el mismo programa. Solo se configurará con el ' +
+                        'primero que aparezca, así que el resto de usos de ese puerto podrían no funcionar bien.\n\n' +
+                        '¿Quieres enviar el código de todas formas?'
+                    );
+                    if (!continuar) return;
+                }
+
+                var robot = getRobotConectado();
+                if (!robot) {
+                    await mostrarAviso('No hay ningún robot conectado. Usa "Conectar robot" arriba a la derecha.');
+                    return;
+                }
+
+                enviarCodigoAlRobot(codigo)
+                    .then(function () {
+                        if (robot.tipo === 'usb') {
+                            mostrarAviso('Código enviado a ' + robot.nombre + ' — el robot se está reiniciando para ejecutarlo');
+                        } else {
+                            mostrarAviso('Código enviado por WiFi a ' + robot.nombre);
+                        }
+                    })
+                    .catch(function (err) {
+                        mostrarAviso('Error al enviar el código: ' + err.message);
+                    });
+            }
+        </script>
+        <script src="conexion.js"></script>
+        <script>
+
+            // ---- Atajos de teclado en Blockly ----
+            window.addEventListener('keydown', function(e) {
+                // Si hay un modal o diálogo abierto, no interferir con el texto
+                var modalAbierto = document.querySelector('[data-xbot-modal]') || document.querySelector('div[style*="z-index:5000"]') || document.querySelector('div[style*="z-index: 5000"]');
+                if (modalAbierto) return;
+
+                if (e.ctrlKey || e.metaKey) {
+                    var k = e.key.toLowerCase();
+                    if (k === 's') {
+                        e.preventDefault();
+                        guardarProyecto();
+                    } else if (k === 'n') {
+                        e.preventDefault();
+                        nuevoProyecto();
+                    } else if (k === 'o') {
+                        e.preventDefault();
+                        abrirProyecto();
+                    } else if (e.key === 'Enter') {
+                        e.preventDefault();
+                        enviar();
+                    } else if (k === 'k') {
+                        e.preventDefault();
+                        toggleCodigo();
+                    }
+                }
+            });
+
+            initConexionXbot('zona-conexion');
+
+            // ---- Arranque: proyecto pedido desde el selector o borrador sin guardar ----
+            // Se ejecuta en este bloque (y no en el anterior) porque usa leerArchivoXbot(),
+            // que llega con conexion.js.
+            async function inicializarEditorBlockly() {
+                var traspaso = xbotTraspaso.recibir('blockly.html');
+
+                // 1. Un archivo concreto pedido desde el selector (lista de recientes).
+                if (traspaso && typeof traspaso.ruta === 'string' && traspaso.ruta) {
+                    await abrirProyectoPorRuta(traspaso.ruta, true);
+                    return;
+                }
+
+                // 2. Borrador autoguardado de la última sesión.
+                var restaurar = false;
+                var borrador = xbotBorrador.leer('blockly');
+                if (borrador) {
+                    var datos = null;
+                    try {
+                        datos = JSON.parse(borrador.contenido);
+                    } catch (err) {
+                        datos = null;
+                    }
+
+                    if (!datos || !xbotBorrador.tieneContenidoBlockly(datos)) {
+                        // Borrador vacío o ilegible: se descarta sin preguntar.
+                        xbotBorrador.borrar('blockly');
+                    } else {
+                        restaurar = await pedirConfirmacion(
+                            'Se encontró un borrador sin guardar de la última sesión' +
+                            (borrador.ruta ? ' (' + nombreDesdeRutaProyecto(borrador.ruta) + ')' : '') +
+                            '.\n\n¿Quieres restaurarlo?'
+                        );
+
+                        if (restaurar) {
+                            cargarProyectoDesdeJSON(datos);
+                            rutaProyectoActual = borrador.ruta || null;
+                            actualizarNombreProyectoMostrado();
+                            setTimeout(function () { proyectoModificado = true; }, 0);
+                        } else {
+                            xbotBorrador.borrar('blockly');
+                        }
+                    }
+                }
+
+                if (restaurar) return;
+
+                // 3. Si no hay nada pendiente, reabrir el último proyecto que se estaba editando.
+                var ultimaRuta = xbotUltimoArchivo.leer('blockly');
+                if (ultimaRuta && ultimaRuta !== rutaProyectoActual) {
+                    await abrirProyectoPorRuta(ultimaRuta, true, true);
+                }
+            }
+
+            inicializarEditorBlockly();
+
+            // Los eventos internos del arranque ya se han procesado: a partir de aquí
+            // cualquier cambio sí cuenta como modificación del usuario.
+            setTimeout(function () {
+                inicializandoWorkspace = false;
+            }, 100);
+        </script>
+    </body>
+</html>
